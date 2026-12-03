@@ -1,4 +1,6 @@
 dist/
+# Installers for /download/: copied in at build time, never committed (see README)
+release/
 node_modules/
 
 # The app screenshots the site shows are committed (made by scripts/shots.mjs). Other images stay out of git.

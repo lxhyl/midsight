@@ -5,5 +5,8 @@
   Permissions-Policy: clipboard-read=(), clipboard-write=(), camera=(), microphone=(), geolocation=(), interest-cohort=()
   Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
 
+/download/*
+  Content-Disposition: attachment
+
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
