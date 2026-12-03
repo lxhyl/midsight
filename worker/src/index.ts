@@ -6,6 +6,8 @@ import { CoinGecko, CoinGeckoError } from "./coingecko";
 import { shapeHistory, tokensToPrice, type History } from "./history";
 
 const VERSION = "0.1.0";
+/** The site may read /v1/health to show the API's status; nothing else is open to browsers. */
+const SITE_ORIGINS = new Set(["https://midsight.app", "https://www.midsight.app"]);
 const DAY = 86_400_000;
 const HISTORY_TTL = 60; // seconds
 
@@ -74,7 +76,9 @@ async function walletHistory(env: Env, ctx: ExecutionContext, body: Record<strin
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === "/v1/health" && request.method === "GET") {
-    return json({ ok: true, service: "midsight-api", version: VERSION });
+    const origin = request.headers.get("origin");
+    const cors: Record<string, string> = origin && SITE_ORIGINS.has(origin) ? { "access-control-allow-origin": origin } : {};
+    return json({ ok: true, service: "midsight-api", version: VERSION }, 200, { ...cors, vary: "origin" });
   }
   if (request.method !== "POST") throw new HttpError(404, "not found");
 

@@ -6,6 +6,10 @@
   "compatibility_flags": ["nodejs_compat"],
   // 8787 is taken by the site preview in this repo.
   "dev": { "ip": "127.0.0.1", "port": 8797 },
+  // Served only at api.midsight.app (a Workers custom domain; Cloudflare adds its DNS record).
+  "routes": [{ "pattern": "api.midsight.app", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   // Midsight promises not to keep what it is asked about. Invocation logs
   // and traces would record request and CoinGecko URLs, which contain wallet
   // addresses, so they stay off; our own logs carry no addresses.
