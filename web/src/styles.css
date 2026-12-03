@@ -125,7 +125,6 @@ img { display: block; max-width: 100%; height: auto; }
 .hero h1 { font-size: clamp(46px, 7vw, 92px); line-height: .96; letter-spacing: -.04em; font-weight: 780; }
 .lead { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; color: var(--graphite); max-width: 34em; }
 .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
-.caption { margin-top: 14px; font-size: 14px; color: var(--graphite); text-align: center; }
 
 /* ---------- the desktop scene ---------- */
 .scene { position: relative; border-radius: 22px; background: var(--desk); border: 1px solid var(--rule); overflow: hidden; isolation: isolate; }
@@ -143,10 +142,6 @@ img { display: block; max-width: 100%; height: auto; }
 .shot { filter: var(--window-shadow); }
 .shot.crop { filter: none; border-radius: 14px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), var(--shadow-lg); }
 
-.scene-hero { margin-top: clamp(40px, 5vw, 64px); aspect-ratio: 1180 / 690; }
-.scene-hero .shot { position: absolute; }
-.scene-hero .shot-panel { width: 32.2%; right: 2.6%; top: calc(30px + 1.4%); }
-.scene-hero .shot-alert { width: 50.8%; left: 15%; top: 21%; }
 
 /* ---------- sections ---------- */
 .sec { padding: clamp(88px, 11vw, 150px) 0 0; }
@@ -435,11 +430,6 @@ img { display: block; max-width: 100%; height: auto; }
   body { font-size: 16.5px; }
   .nav { display: none; }
   .top-in { justify-content: space-between; }
-  .scene-hero { aspect-ratio: auto; padding: 0 14px 22px; }
-  .scene-hero .menubar { margin: 0 -14px 18px; }
-  .scene-hero .shot { position: static; }
-  .scene-hero .shot-panel { display: none; }
-  .scene-hero .shot-alert { width: 100%; }
   .eye-cap { font-size: 14.5px; margin-left: 14px; margin-right: 14px; }
   .eye-stage { padding: 0 6px; }
   .summary > div { padding: 18px 16px; }

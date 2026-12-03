@@ -13,10 +13,8 @@ const SRGB = '/System/Library/ColorSync/Profiles/sRGB Profile.icc';
 
 // crop: [x, y, w, h] in source pixels; width: output width in pixels (2x the CSS size it is shown at)
 const SHOTS = [
-  { src: 'alert-lookalike.png', out: 'alert-lookalike.webp', width: 1200 },
   { src: 'alert-hijack.png', out: 'alert-hijack.webp', width: 1200 },
   { src: 'panel-ok.png', out: 'panel.webp', width: 760 },
-  { src: 'panel-blocked.png', out: 'panel-stopped.webp', width: 760 },
   { src: 'check-token.png', out: 'token-check.webp', crop: [596, 290, 1408, 1046], width: 1408 },
   { src: 'address-book.png', out: 'address-book.webp', crop: [600, 150, 1430, 646], width: 1430 },
 ];
