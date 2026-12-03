@@ -20,7 +20,7 @@ rewrite('app.js', [["'./data/cases.js'", `'./data/cases.js?v=${v('data/cases.js'
 const assets = [['/styles.css"', `/styles.css?v=${v('styles.css')}"`], ['/app.js"', `/app.js?v=${v('app.js')}"`]];
 // The installers are served from midsight.app/download/ but never committed. Put the release's .dmg and
 // .exe in web/release/ (ignored by git) with a SHA256SUMS file listing both. The build checks each file
-// against SHA256SUMS, copies it to dist/download/, and writes its version, size and SHA-256 into the page.
+// against SHA256SUMS, copies it to dist/download/, and points the download buttons at it.
 {
   const rel = root + 'release/';
   if (!existsSync(rel + 'SHA256SUMS')) throw new Error('web/release/ needs the .dmg, the .exe and SHA256SUMS (see README)');
@@ -39,8 +39,7 @@ const assets = [['/styles.css"', `/styles.css?v=${v('styles.css')}"`], ['/app.js
     return { url: '/download/' + f, size: (buf.length / 1e6).toFixed(1) + ' MB', sha };
   };
   const M = ship(mac), W = ship(win);
-  rewrite('index.html', [['__VERSION__', version], ['__MAC_URL__', M.url], ['__MAC_SIZE__', M.size], ['__MAC_SHA256__', M.sha],
-    ['__WIN_URL__', W.url], ['__WIN_SIZE__', W.size], ['__WIN_SHA256__', W.sha]]);
+  rewrite('index.html', [['__MAC_URL__', M.url], ['__WIN_URL__', W.url]]);
   console.log('download', version, mac, M.size, win, W.size);
 }
 { const left = readFileSync(dist + 'index.html', 'utf8').match(/__[A-Z0-9_]+__/g); if (left) throw new Error('index.html still has release placeholders: ' + [...new Set(left)].join(' ')); }
