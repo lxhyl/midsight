@@ -362,14 +362,93 @@ function WalletsView({ state }: { state: State }) {
         </Button>
         {error && <span class="error">{error}</span>}
       </form>
-      <p class="note">Only the address goes to Midsight's server, never a key. Midsight cannot sign or move anything.</p>
+      <p class="note">{!state.local && "Only the address goes to Midsight's server, never a key. "}Midsight cannot sign or move anything.</p>
     </div>
+  );
+}
+
+const message = (err: unknown) => String(err).replace(/^Error: /, "");
+
+/** Local mode: the user's own CoinGecko key in place of Midsight's server. */
+function CoinGeckoKey({ state }: { state: State }) {
+  const [editing, setEditing] = useState(false);
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const on = state.local || editing;
+  async function toggle(v: boolean) {
+    setError("");
+    setKey("");
+    setEditing(v && !state.hasKey);
+    if (!v || state.hasKey) await Midsight.setLocal(v).catch((err) => setError(message(err)));
+  }
+  async function save(e: Event) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await Midsight.setCoinGeckoKey(key);
+      setKey("");
+      setEditing(false);
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Toggle on={on} onChange={toggle} label="Use my own CoinGecko API key" />
+      {on && (editing || !state.hasKey) ? (
+        <form class="toggle-row key-form" onSubmit={save}>
+          <input
+            class="input mono"
+            type="password"
+            placeholder="CoinGecko Pro API key"
+            value={key}
+            autoFocus
+            spellcheck={false}
+            autocomplete="off"
+            onInput={(e) => setKey(e.currentTarget.value)}
+          />
+          {state.hasKey && (
+            <Button kind="ghost" type="button" onClick={() => (setEditing(false), setError(""), setKey(""))}>
+              Cancel
+            </Button>
+          )}
+          <Button kind="primary" type="submit" disabled={busy || !key.trim()}>
+            {busy ? "Checking…" : "Save"}
+          </Button>
+          {error && <span class="error">{error}</span>}
+        </form>
+      ) : (
+        on && (
+          <div class="toggle-row">
+            <span>
+              <span class="toggle-label">API key</span>
+              <span class="hint">Key OK{state.keyPlan && ` · ${state.keyPlan}`}</span>
+            </span>
+            <span class="row-buttons">
+              <Button kind="ghost" onClick={() => setEditing(true)}>
+                Change
+              </Button>
+              <Button kind="ghost" onClick={() => Midsight.removeCoinGeckoKey()}>
+                Remove
+              </Button>
+            </span>
+          </div>
+        )
+      )}
+    </>
   );
 }
 
 function SettingsView({ state }: { state: State }) {
   const [online, setOnline] = useState<boolean | null>(null);
-  useEffect(() => void Midsight.ping().then(setOnline), []);
+  useEffect(() => {
+    setOnline(null);
+    void Midsight.ping().then(setOnline);
+  }, [state.local, state.hasKey]);
   return (
     <div class="view">
       <Title title="Settings" />
@@ -377,6 +456,7 @@ function SettingsView({ state }: { state: State }) {
         <Toggle on={!state.paused} onChange={(v) => Midsight.setPaused(!v)} label="Watch the clipboard" hint="Check every Solana address you copy." />
         <Toggle on={!state.quietOk} onChange={(v) => Midsight.setQuietOK(!v)} label="Notify for known addresses" hint="A quiet notification when you copy your own wallet or a saved address." />
         <Toggle on={state.launchAtLogin} onChange={(v) => Midsight.setLaunchAtLogin(v)} label="Open at login" hint="Start Midsight when you log in." />
+        <CoinGeckoKey state={state} />
       </section>
 
       <section class="section">
@@ -444,7 +524,7 @@ function SettingsView({ state }: { state: State }) {
             </a>
           </p>
           <p class="muted">
-            Server {online === null ? "…" : online ? "online" : "unreachable"} · Data by{" "}
+            {state.local ? "CoinGecko" : "Server"} {online === null ? "…" : online ? "online" : "unreachable"} · Data by{" "}
             <a href="#" onClick={(e) => (e.preventDefault(), Midsight.openLink("coingecko"))}>
               CoinGecko
             </a>{" "}

@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
 
 	"github.com/WatchPugDao/midsight/app/internal/addr"
+	"github.com/WatchPugDao/midsight/app/internal/direct"
 	"github.com/WatchPugDao/midsight/app/internal/store"
 )
 
@@ -48,15 +50,20 @@ type CheckRecordView struct {
 
 // State is what every page needs.
 type State struct {
-	SetupDone     bool          `json:"setupDone"`
-	Paused        bool          `json:"paused"`
-	QuietOK       bool          `json:"quietOk"`
-	LaunchAtLogin bool          `json:"launchAtLogin"`
-	Wallets       []WalletView  `json:"wallets"`
-	Contacts      []ContactView `json:"contacts"`
-	Platform      string        `json:"platform"`
-	API           string        `json:"api"`
-	Version       string        `json:"version"`
+	SetupDone     bool `json:"setupDone"`
+	Paused        bool `json:"paused"`
+	QuietOK       bool `json:"quietOk"`
+	LaunchAtLogin bool `json:"launchAtLogin"`
+	// Local is on when fetching from CoinGecko with the user's own key;
+	// HasKey when such a key is saved. The key itself never reaches pages.
+	Local    bool          `json:"local"`
+	HasKey   bool          `json:"hasKey"`
+	KeyPlan  string        `json:"keyPlan"`
+	Wallets  []WalletView  `json:"wallets"`
+	Contacts []ContactView `json:"contacts"`
+	Platform string        `json:"platform"`
+	API      string        `json:"api"`
+	Version  string        `json:"version"`
 }
 
 // State returns the current state.
@@ -68,6 +75,9 @@ func (m *Midsight) State() State {
 		Paused:        d.Settings.Paused,
 		QuietOK:       d.Settings.QuietOK,
 		LaunchAtLogin: mygo.App.OpenAtLogin(),
+		Local:         d.Settings.Local,
+		HasKey:        a.direct.Load() != nil,
+		KeyPlan:       d.Settings.KeyPlan,
 		Platform:      platform(),
 		API:           a.api.Base,
 		Version:       mygo.App.Version(),
@@ -269,10 +279,10 @@ func (m *Midsight) FinishSetup() error {
 	return err
 }
 
-// EraseAll forgets every wallet, contact, check and history, and starts
-// setup again.
+// EraseAll forgets every wallet, contact, check and history, and the
+// CoinGecko key, and starts setup again.
 func (m *Midsight) EraseAll() error {
-	err := m.a.store.Reset()
+	err := errors.Join(m.a.store.Reset(), m.a.forgetCoinGeckoKey())
 	m.a.mu.Lock()
 	m.a.recent = nil
 	m.a.mu.Unlock()
@@ -325,9 +335,66 @@ func (m *Midsight) OpenLink(which string) error {
 	return mygo.Shell.OpenExternal(u)
 }
 
-// Ping reports whether Midsight's server answers.
+// Ping reports whether Midsight's server answers, or in local mode
+// CoinGecko.
 func (m *Midsight) Ping() bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return m.a.api.Health(ctx) == nil
+	return m.a.source().Health(ctx) == nil
+}
+
+// SetCoinGeckoKey checks the user's own CoinGecko key and, when it can
+// fetch histories, saves it in the system's credential store and turns
+// local mode on. The error says why a key was refused, in a few words.
+func (m *Midsight) SetCoinGeckoKey(key string) error {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return errors.New("Enter a key")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	plan, err := direct.Verify(ctx, key)
+	if err != nil {
+		logf("coingecko key: %v", err)
+		return errors.New(keyStatus(err))
+	}
+	if err := mygo.Secrets.Set(coinGeckoKey, []byte(key)); err != nil {
+		logf("secrets: %v", err)
+		return errors.New("Could not save the key")
+	}
+	m.a.direct.Store(direct.New(key))
+	s := m.a.store.Snapshot().Settings
+	s.Local, s.KeyPlan = true, plan
+	err = m.a.store.SetSettings(s)
+	m.a.refreshNow()
+	m.a.changed()
+	return err
+}
+
+// SetLocal turns local mode on, with the saved key, or off.
+func (m *Midsight) SetLocal(on bool) error {
+	if on && m.a.direct.Load() == nil {
+		return errors.New("Enter a key")
+	}
+	s := m.a.store.Snapshot().Settings
+	s.Local = on
+	err := m.a.store.SetSettings(s)
+	m.a.refreshNow()
+	m.a.changed()
+	return err
+}
+
+// RemoveCoinGeckoKey deletes the saved key and turns local mode off.
+func (m *Midsight) RemoveCoinGeckoKey() error {
+	err := m.a.forgetCoinGeckoKey()
+	m.a.refreshNow()
+	m.a.changed()
+	return err
+}
+
+func (a *app) forgetCoinGeckoKey() error {
+	a.direct.Store(nil)
+	s := a.store.Snapshot().Settings
+	s.Local, s.KeyPlan = false, ""
+	return errors.Join(mygo.Secrets.Delete(coinGeckoKey), a.store.SetSettings(s))
 }

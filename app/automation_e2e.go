@@ -6,6 +6,7 @@ package main
 // end-to-end checks: MYGO_AUTOMATION names the socket. Releases leave all
 // of this out.
 import (
+	"os"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -17,6 +18,12 @@ type Test struct{ a *app }
 
 // Copied acts as if the user had copied an address.
 func (t *Test) Copied(address string) { mygo.RunOnMain(func() { t.a.observe(address) }) }
+
+// UseCoinGeckoKey saves the key in MIDSIGHT_TEST_CG_KEY as the user's
+// own, as Settings would, so tests never pass a key through a script.
+func (t *Test) UseCoinGeckoKey() error {
+	return (&Midsight{a: t.a}).SetCoinGeckoKey(os.Getenv("MIDSIGHT_TEST_CG_KEY"))
+}
 
 // OpenPanel opens the panel under the menu bar icon.
 func (t *Test) OpenPanel() { mygo.RunOnMain(t.a.openPanel) }

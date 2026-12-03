@@ -10,6 +10,7 @@ import (
 
 	"github.com/WatchPugDao/midsight/app/internal/addr"
 	"github.com/WatchPugDao/midsight/app/internal/api"
+	"github.com/WatchPugDao/midsight/app/internal/direct"
 	"github.com/WatchPugDao/midsight/app/internal/rules"
 	"github.com/WatchPugDao/midsight/app/internal/store"
 )
@@ -98,10 +99,11 @@ func (a *app) refresh(wallet string) bool {
 	a.setSync(wallet, syncState{Loading: true, UpdatedAt: prev.UpdatedAt})
 	ctx, cancel := context.WithTimeout(context.Background(), 75*time.Second)
 	defer cancel()
-	h, err := a.api.History(ctx, wallet, HistoryDays)
+	src, local := a.source(), a.local()
+	h, err := src.History(ctx, wallet, HistoryDays)
 	if err != nil {
 		logf("history: %v", err)
-		a.setSync(wallet, syncState{Error: fetchError(err), UpdatedAt: prev.UpdatedAt})
+		a.setSync(wallet, syncState{Error: fetchError(err, local), UpdatedAt: prev.UpdatedAt})
 		return false
 	}
 	a.store.SetHistory(h)
@@ -110,7 +112,10 @@ func (a *app) refresh(wallet string) bool {
 }
 
 // fetchError says why a fetch failed, in words for the user.
-func fetchError(err error) string {
+func fetchError(err error, local bool) string {
+	if local {
+		return localFetchError(err)
+	}
 	var e *api.Error
 	switch {
 	case errors.As(err, &e) && (e.Status == 429 || e.Status == 503):
@@ -122,6 +127,23 @@ func fetchError(err error) string {
 	default:
 		return "Could not reach Midsight's server. Trying again shortly."
 	}
+}
+
+func localFetchError(err error) string {
+	var e *direct.Error
+	switch {
+	case errors.Is(err, errNoKey):
+		return "No CoinGecko key."
+	case keyRefused(err):
+		return "CoinGecko refused the key."
+	case errors.As(err, &e) && e.Status == 429:
+		return "CoinGecko is busy. Trying again shortly."
+	case errors.As(err, &e):
+		return fmt.Sprintf("CoinGecko had a problem (%d). Trying again shortly.", e.Status)
+	case errors.Is(err, context.DeadlineExceeded):
+		return "CoinGecko took too long to answer. Trying again shortly."
+	}
+	return "Could not reach CoinGecko. Trying again shortly."
 }
 
 // Suggestion is an address the user paid, offered for the address book.

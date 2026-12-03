@@ -53,6 +53,11 @@ type Settings struct {
 	Paused bool `json:"paused"`
 	// QuietOK skips the notification for addresses Midsight knows.
 	QuietOK bool `json:"quietOk"`
+	// Local fetches from CoinGecko with the user's own key, kept in the
+	// system's credential store, in place of Midsight's server.
+	Local bool `json:"local,omitempty"`
+	// KeyPlan is the key's CoinGecko plan, as it was when saved.
+	KeyPlan string `json:"keyPlan,omitempty"`
 }
 
 // Data is what is saved.

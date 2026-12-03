@@ -32,7 +32,7 @@ type Check struct {
 	Token *api.TokenCard `json:"token,omitempty"`
 	// Pending is true while the profile is being fetched.
 	Pending bool `json:"pending"`
-	// Offline is true when the Worker could not be reached.
+	// Offline is true when the profile could not be had.
 	Offline bool `json:"offline"`
 	// Manual is true for an address typed into the app, not copied.
 	Manual bool `json:"manual"`
@@ -74,8 +74,9 @@ func (a *app) view(c Check) Check {
 }
 
 // check judges an address: at once with what is on this computer, then,
-// if the rules want more, again with its profile from the Worker. publish
-// is called with each verdict, on the main thread.
+// if the rules want more, again with its profile from the Worker, or from
+// CoinGecko in local mode. publish is called with each verdict, on the
+// main thread.
 func (a *app) check(address string, hijack *guard.Hijack, manual bool, publish func(Check)) {
 	c := Check{ID: strconv.FormatInt(checkIDs.Add(1), 10), Address: address, Manual: manual, At: time.Now()}
 	c.Verdict = rules.Judge(a.input(address, hijack, nil))
@@ -84,12 +85,13 @@ func (a *app) check(address string, hijack *guard.Hijack, manual bool, publish f
 	if c.Verdict.Final {
 		return
 	}
-	// Only this one address goes to the Worker.
+	// Only this one address leaves the computer.
+	src, local := a.source(), a.local()
 	go func() {
 		// Slow networks spend seconds on the TLS handshake alone.
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		p, err := a.api.Address(ctx, address)
+		p, err := src.Address(ctx, address)
 		mygo.RunOnMain(func() {
 			c.Pending = false
 			if err != nil {
@@ -97,7 +99,7 @@ func (a *app) check(address string, hijack *guard.Hijack, manual bool, publish f
 				c.Offline = true
 				c.Verdict = rules.Judge(a.input(address, hijack, nil))
 				c.Verdict.Final = true
-				c.Verdict.Evidence = append(c.Verdict.Evidence, "Midsight's server could not be reached: checked against your own data only")
+				c.Verdict.Evidence = append(c.Verdict.Evidence, offlineNote(err, local))
 			} else {
 				c.Verdict = rules.Judge(a.input(address, hijack, p))
 				if p.Account != nil {

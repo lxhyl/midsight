@@ -360,6 +360,18 @@ input {
   display: block;
   font-weight: 560;
 }
+.key-form {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.key-form .error {
+  flex-basis: 100%;
+}
+.row-buttons {
+  display: flex;
+  gap: 6px;
+}
 .hint {
   display: block;
   color: var(--graphite);

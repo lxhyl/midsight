@@ -41,10 +41,12 @@ type Input struct {
 	Address  string
 	Wallets  []Entry
 	Contacts []Entry
-	// Histories are the wallets' counterparties, from the Worker.
+	// Histories are the wallets' counterparties, from the Worker or, in
+	// local mode, from CoinGecko.
 	Histories []*api.History
-	// Profile is the address's profile from the Worker, nil until it
-	// arrives or when it could not be had.
+	// Profile is the address's profile, from the Worker or, in local
+	// mode, from CoinGecko and Solana; nil until it arrives or when it
+	// could not be had.
 	Profile *api.Profile
 	Hijack  *guard.Hijack
 	Now     time.Time

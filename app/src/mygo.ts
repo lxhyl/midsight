@@ -31,7 +31,7 @@ export interface Check {
   token?: TokenCard;
   /** Pending is true while the profile is being fetched. */
   pending: boolean;
-  /** Offline is true when the Worker could not be reached. */
+  /** Offline is true when the profile could not be had. */
   offline: boolean;
   /** Manual is true for an address typed into the app, not copied. */
   manual: boolean;
@@ -98,6 +98,13 @@ export interface State {
   paused: boolean;
   quietOk: boolean;
   launchAtLogin: boolean;
+  /**
+   * Local is on when fetching from CoinGecko with the user's own key;
+   * HasKey when such a key is saved. The key itself never reaches pages.
+   */
+  local: boolean;
+  hasKey: boolean;
+  keyPlan: string;
   wallets: WalletView[];
   contacts: ContactView[];
   platform: string;
@@ -211,8 +218,8 @@ export const Midsight = {
   /** DismissAlert closes the warning window. */
   dismissAlert: bind<[], void>("Midsight.DismissAlert", () => []),
   /**
-   * EraseAll forgets every wallet, contact, check and history, and starts
-   * setup again.
+   * EraseAll forgets every wallet, contact, check and history, and the
+   * CoinGecko key, and starts setup again.
    */
   eraseAll: bind<[], void>("Midsight.EraseAll", () => []),
   /** FinishSetup ends first-run setup. */
@@ -230,12 +237,17 @@ export const Midsight = {
   openExplorer: bind<[string], void>("Midsight.OpenExplorer", (address: string) => [address]),
   /** OpenLink opens one of Midsight's own pages in the browser. */
   openLink: bind<[string], void>("Midsight.OpenLink", (which: string) => [which]),
-  /** Ping reports whether Midsight's server answers. */
+  /**
+   * Ping reports whether Midsight's server answers, or in local mode
+   * CoinGecko.
+   */
   ping: bind<[], boolean>("Midsight.Ping", () => []),
   /** Recent returns this session's checks, newest first. */
   recent: bind<[], Check[]>("Midsight.Recent", () => []),
   /** Refresh fetches the wallets' histories again. */
   refresh: bind<[], void>("Midsight.Refresh", () => []),
+  /** RemoveCoinGeckoKey deletes the saved key and turns local mode off. */
+  removeCoinGeckoKey: bind<[], void>("Midsight.RemoveCoinGeckoKey", () => []),
   /** RemoveContact removes an address from the address book. */
   removeContact: bind<[string], void>("Midsight.RemoveContact", (address: string) => [address]),
   /** RemoveWallet removes a wallet; one must remain. */
@@ -246,8 +258,16 @@ export const Midsight = {
   saveContact: bind<[string, string, string], ContactView>("Midsight.SaveContact", (address: string, name: string, source: string) => [address, name, source]),
   /** Scan returns what the wallets' histories show. */
   scan: bind<[], Scan>("Midsight.Scan", () => []),
+  /**
+   * SetCoinGeckoKey checks the user's own CoinGecko key and, when it can
+   * fetch histories, saves it in the system's credential store and turns
+   * local mode on. The error says why a key was refused, in a few words.
+   */
+  setCoinGeckoKey: bind<[string], void>("Midsight.SetCoinGeckoKey", (key: string) => [key]),
   /** SetLaunchAtLogin opens Midsight when the user logs in, or stops it. */
   setLaunchAtLogin: bind<[boolean], void>("Midsight.SetLaunchAtLogin", (on: boolean) => [on]),
+  /** SetLocal turns local mode on, with the saved key, or off. */
+  setLocal: bind<[boolean], void>("Midsight.SetLocal", (on: boolean) => [on]),
   /** SetPaused stops or resumes watching the clipboard. */
   setPaused: bind<[boolean], void>("Midsight.SetPaused", (p: boolean) => [p]),
   /** SetQuietOK turns notifications for known addresses off or on. */

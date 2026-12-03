@@ -11,10 +11,12 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+	"sync/atomic"
 
 	"github.com/egoist/mygo"
 
 	"github.com/WatchPugDao/midsight/app/internal/api"
+	"github.com/WatchPugDao/midsight/app/internal/direct"
 	"github.com/WatchPugDao/midsight/app/internal/fingerprint"
 	"github.com/WatchPugDao/midsight/app/internal/guard"
 	"github.com/WatchPugDao/midsight/app/internal/store"
@@ -46,6 +48,8 @@ type app struct {
 	api   *api.Client
 	key   []byte
 	sync  syncer
+	// direct is set while the user's own CoinGecko key is saved.
+	direct atomic.Pointer[direct.Client]
 
 	mu     sync.Mutex
 	recent []Check
@@ -296,6 +300,7 @@ func main() {
 			log.Fatal("data: ", err)
 		}
 		a.key = loadKey(dir)
+		a.loadCoinGeckoKey()
 		a.ready()
 		// A click on the Dock icon, or opening the app again from
 		// Launchpad, brings back the main window when none is showing.

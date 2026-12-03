@@ -175,14 +175,17 @@ type Profile struct {
 // Account is an address on chain. Kind is wallet, empty, mint,
 // token_account, program or other.
 type Account struct {
-	Kind         string `json:"kind"`
-	Owner        string `json:"owner"`
-	Lamports     int64  `json:"lamports"`
-	TokenProgram string `json:"tokenProgram"`
-	TokenAccount *struct {
-		Mint  string `json:"mint"`
-		Owner string `json:"owner"`
-	} `json:"tokenAccount"`
+	Kind         string        `json:"kind"`
+	Owner        string        `json:"owner"`
+	Lamports     int64         `json:"lamports"`
+	TokenProgram string        `json:"tokenProgram"`
+	TokenAccount *TokenAccount `json:"tokenAccount"`
+}
+
+// TokenAccount is what a token account holds, and whose it is.
+type TokenAccount struct {
+	Mint  string `json:"mint"`
+	Owner string `json:"owner"`
 }
 
 // Activity is an address's transfers over a recent window.
