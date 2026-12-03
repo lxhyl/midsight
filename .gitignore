@@ -3,3 +3,11 @@
 !.env.example
 .DS_Store
 node_modules/
+
+# Images stay out of git. Only the icon files the app build needs are tracked.
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+!app/resources/**/*.png
