@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/WatchPugDao/midsight/app/internal/addr"
+	"github.com/WatchPugDao/midsight/app/internal/api"
 	"github.com/WatchPugDao/midsight/app/internal/rules"
 	"github.com/WatchPugDao/midsight/app/internal/store"
 )
@@ -59,35 +62,66 @@ func (a *app) refreshNow() {
 	}
 }
 
+// RetryFirst is how soon a failed fetch is tried again; each failure in a
+// row doubles it, up to RefreshEvery.
+const RetryFirst = 15 * time.Second
+
 // refresher keeps the wallets' histories fresh: at start, every
-// RefreshEvery, and when asked.
+// RefreshEvery, and when asked. A failed fetch is retried sooner.
 func (a *app) refresher() {
-	t := time.NewTicker(RefreshEvery)
-	defer t.Stop()
+	retry := RetryFirst
 	for {
+		failed := false
 		for _, w := range a.store.Snapshot().Wallets {
-			a.refresh(w.Address)
+			if !a.refresh(w.Address) {
+				failed = true
+			}
 		}
+		wait := RefreshEvery
+		if failed {
+			wait, retry = retry, min(retry*2, RefreshEvery)
+		} else {
+			retry = RetryFirst
+		}
+		t := time.NewTimer(wait)
 		select {
 		case <-t.C:
 		case <-a.sync.kick:
+			t.Stop()
 		}
 	}
 }
 
-func (a *app) refresh(wallet string) {
+// refresh fetches one wallet's history, and reports whether it worked.
+func (a *app) refresh(wallet string) bool {
 	prev := a.syncStatus(wallet)
 	a.setSync(wallet, syncState{Loading: true, UpdatedAt: prev.UpdatedAt})
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 75*time.Second)
 	defer cancel()
 	h, err := a.api.History(ctx, wallet, HistoryDays)
 	if err != nil {
 		logf("history: %v", err)
-		a.setSync(wallet, syncState{Error: "Could not reach Midsight's server", UpdatedAt: prev.UpdatedAt})
-		return
+		a.setSync(wallet, syncState{Error: fetchError(err), UpdatedAt: prev.UpdatedAt})
+		return false
 	}
 	a.store.SetHistory(h)
 	a.setSync(wallet, syncState{UpdatedAt: time.Now()})
+	return true
+}
+
+// fetchError says why a fetch failed, in words for the user.
+func fetchError(err error) string {
+	var e *api.Error
+	switch {
+	case errors.As(err, &e) && (e.Status == 429 || e.Status == 503):
+		return "Midsight's server is busy. Trying again shortly."
+	case errors.As(err, &e):
+		return fmt.Sprintf("Midsight's server had a problem (%d). Trying again shortly.", e.Status)
+	case errors.Is(err, context.DeadlineExceeded):
+		return "Midsight's server took too long to answer. Trying again shortly."
+	default:
+		return "Could not reach Midsight's server. Trying again shortly."
+	}
 }
 
 // Suggestion is an address the user paid, offered for the address book.

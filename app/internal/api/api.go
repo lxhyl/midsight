@@ -29,7 +29,8 @@ func New() *Client {
 	if v := os.Getenv("MIDSIGHT_API"); v != "" {
 		base = v
 	}
-	return &Client{Base: base, HTTP: &http.Client{Timeout: 30 * time.Second}}
+	// Each call sets its own deadline; this only stops a stuck connection.
+	return &Client{Base: base, HTTP: &http.Client{Timeout: 90 * time.Second}}
 }
 
 // Error is an answer other than 200.
@@ -232,8 +233,8 @@ type TokenCard struct {
 
 // TokenHolders is how a token's supply is spread.
 type TokenHolders struct {
-	Count     *float64 `json:"count"`
-	Top10Pct  *float64 `json:"top10Pct"`
+	Count    *float64 `json:"count"`
+	Top10Pct *float64 `json:"top10Pct"`
 }
 
 // TokenPool is one of a token's top pools.

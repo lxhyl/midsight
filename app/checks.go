@@ -86,7 +86,8 @@ func (a *app) check(address string, hijack *guard.Hijack, manual bool, publish f
 	}
 	// Only this one address goes to the Worker.
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		// Slow networks spend seconds on the TLS handshake alone.
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		p, err := a.api.Address(ctx, address)
 		mygo.RunOnMain(func() {

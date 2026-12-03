@@ -149,7 +149,7 @@ func (m *Midsight) Check(address string) (Check, error) {
 	select {
 	case c := <-done:
 		return c, nil
-	case <-time.After(20 * time.Second):
+	case <-time.After(30 * time.Second):
 		return Check{}, errors.New("the check took too long")
 	}
 }
@@ -327,7 +327,7 @@ func (m *Midsight) OpenLink(which string) error {
 
 // Ping reports whether Midsight's server answers.
 func (m *Midsight) Ping() bool {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return m.a.api.Health(ctx) == nil
 }
