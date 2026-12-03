@@ -202,7 +202,6 @@ img { display: block; max-width: 100%; height: auto; }
 .f-text p { color: var(--graphite); }
 .f-note { font-size: 14px; }
 .f-media { display: grid; place-items: center; padding: clamp(18px, 3.5vw, 44px); border-radius: 22px; background: var(--desk); border: 1px solid var(--rule); }
-.f-media img[width="380"] { width: min(380px, 100%); }
 .f-media img[width="600"] { width: min(600px, 100%); }
 
 /* ---------- try it: the desk ---------- */
