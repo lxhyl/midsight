@@ -472,7 +472,7 @@ func judgeToken(p *api.Profile) Verdict {
 		name = *t.Symbol
 	}
 	v.Title = "Token: " + name
-	v.Detail = "You copied a token's address. Never send funds to it: they would be lost."
+	v.Detail = "This is a token's address, not a wallet. Never send funds to it: they would be lost."
 	if t == nil {
 		v.Level = Warn
 		return v

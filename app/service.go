@@ -1,0 +1,333 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/egoist/mygo"
+
+	"github.com/WatchPugDao/midsight/app/internal/addr"
+	"github.com/WatchPugDao/midsight/app/internal/store"
+)
+
+// Midsight is the service the pages call.
+type Midsight struct{ a *app }
+
+// Changed tells pages that wallets, contacts, histories or settings changed.
+var Changed = mygo.NewEvent[int]("changed")
+
+// Navigate tells the main window which view to show.
+var Navigate = mygo.NewEvent[string]("navigate")
+
+// WalletView is one of the user's wallets as pages show it.
+type WalletView struct {
+	Address     string    `json:"address"`
+	Short       string    `json:"short"`
+	Name        string    `json:"name"`
+	Fingerprint string    `json:"fingerprint"`
+	Sync        syncState `json:"sync"`
+	Transfers   int       `json:"transfers"`
+	Contacts    int       `json:"counterparties"`
+}
+
+// ContactView is a contact as pages show it.
+type ContactView struct {
+	store.Contact
+	Short       string `json:"short"`
+	Fingerprint string `json:"fingerprint"`
+}
+
+// CheckRecordView is a saved check as pages show it.
+type CheckRecordView struct {
+	store.CheckRecord
+	Short       string `json:"short"`
+	Fingerprint string `json:"fingerprint"`
+}
+
+// State is what every page needs.
+type State struct {
+	SetupDone     bool          `json:"setupDone"`
+	Paused        bool          `json:"paused"`
+	QuietOK       bool          `json:"quietOk"`
+	LaunchAtLogin bool          `json:"launchAtLogin"`
+	Wallets       []WalletView  `json:"wallets"`
+	Contacts      []ContactView `json:"contacts"`
+	Platform      string        `json:"platform"`
+	API           string        `json:"api"`
+	Version       string        `json:"version"`
+}
+
+// State returns the current state.
+func (m *Midsight) State() State {
+	a := m.a
+	d := a.store.Snapshot()
+	s := State{
+		SetupDone:     d.SetupDone,
+		Paused:        d.Settings.Paused,
+		QuietOK:       d.Settings.QuietOK,
+		LaunchAtLogin: mygo.App.OpenAtLogin(),
+		Platform:      platform(),
+		API:           a.api.Base,
+		Version:       version,
+		Wallets:       []WalletView{},
+		Contacts:      []ContactView{},
+	}
+	for _, w := range d.Wallets {
+		v := WalletView{Address: w.Address, Short: addr.Short(w.Address), Name: w.Name, Fingerprint: a.fingerprint(w.Address), Sync: a.syncStatus(w.Address)}
+		if h := a.store.History(w.Address); h != nil {
+			v.Transfers, v.Contacts = h.Transfers, len(h.Counterparties)
+		}
+		s.Wallets = append(s.Wallets, v)
+	}
+	for _, c := range d.Contacts {
+		s.Contacts = append(s.Contacts, ContactView{Contact: c, Short: addr.Short(c.Address), Fingerprint: a.fingerprint(c.Address)})
+	}
+	slices.SortFunc(s.Contacts, func(x, y ContactView) int {
+		return later(y.LastUsed, y.AddedAt).Compare(later(x.LastUsed, x.AddedAt))
+	})
+	return s
+}
+
+func later(a, b time.Time) time.Time {
+	if a.After(b) {
+		return a
+	}
+	return b
+}
+
+// Recent returns this session's checks, newest first.
+func (m *Midsight) Recent() []Check {
+	m.a.mu.Lock()
+	defer m.a.mu.Unlock()
+	return slices.Clone(m.a.recent)
+}
+
+// Alert returns the check the warning window shows.
+func (m *Midsight) Alert() Check {
+	m.a.mu.Lock()
+	defer m.a.mu.Unlock()
+	return m.a.latestAlert
+}
+
+// History returns the saved checks, newest first.
+func (m *Midsight) History() []CheckRecordView {
+	out := []CheckRecordView{}
+	for _, r := range m.a.store.Snapshot().Checks {
+		out = append(out, CheckRecordView{CheckRecord: r, Short: addr.Short(r.Address), Fingerprint: m.a.fingerprint(r.Address)})
+	}
+	return out
+}
+
+// ClearHistory forgets the saved checks.
+func (m *Midsight) ClearHistory() error {
+	err := m.a.store.ClearChecks()
+	m.a.mu.Lock()
+	m.a.recent = nil
+	m.a.mu.Unlock()
+	m.a.changed()
+	return err
+}
+
+// Check checks an address the user typed or pasted into the app, and
+// returns the final verdict.
+func (m *Midsight) Check(address string) (Check, error) {
+	a, ok := addr.Parse(address)
+	if !ok {
+		return Check{}, store.ErrNotAddress
+	}
+	done := make(chan Check, 2)
+	mygo.RunOnMain(func() {
+		m.a.check(a, nil, true, func(c Check) {
+			m.a.record(c)
+			if !c.Pending {
+				done <- c
+			}
+		})
+	})
+	select {
+	case c := <-done:
+		return c, nil
+	case <-time.After(20 * time.Second):
+		return Check{}, errors.New("the check took too long")
+	}
+}
+
+// AddWallet adds one of the user's wallets and fetches its history.
+func (m *Midsight) AddWallet(address, name string) (WalletView, error) {
+	w, err := m.a.store.AddWallet(address, name)
+	if err != nil {
+		return WalletView{}, err
+	}
+	m.a.changed()
+	go m.a.refresh(w.Address)
+	return WalletView{Address: w.Address, Short: addr.Short(w.Address), Name: w.Name, Fingerprint: m.a.fingerprint(w.Address)}, nil
+}
+
+// RemoveWallet removes a wallet; one must remain.
+func (m *Midsight) RemoveWallet(address string) error {
+	err := m.a.store.RemoveWallet(address)
+	m.a.changed()
+	return err
+}
+
+// RenameWallet renames a wallet.
+func (m *Midsight) RenameWallet(address, name string) error {
+	err := m.a.store.RenameWallet(address, name)
+	m.a.changed()
+	return err
+}
+
+// SaveContact adds an address to the address book, or renames it.
+func (m *Midsight) SaveContact(address, name, source string) (ContactView, error) {
+	if source == "" {
+		source = "manual"
+	}
+	c, err := m.a.store.SaveContact(address, name, source)
+	if err != nil {
+		return ContactView{}, err
+	}
+	m.a.changed()
+	return ContactView{Contact: c, Short: addr.Short(c.Address), Fingerprint: m.a.fingerprint(c.Address)}, nil
+}
+
+// NewContact is an address to import, with its name.
+type NewContact struct {
+	Address string `json:"address"`
+	Name    string `json:"name"`
+}
+
+// ImportContacts saves addresses found in the wallets' histories.
+func (m *Midsight) ImportContacts(list []NewContact) error {
+	var errs []error
+	for _, c := range list {
+		if _, err := m.a.store.SaveContact(c.Address, c.Name, "history"); err != nil && !errors.Is(err, store.ErrExists) {
+			errs = append(errs, err)
+		}
+	}
+	m.a.changed()
+	return errors.Join(errs...)
+}
+
+// RemoveContact removes an address from the address book.
+func (m *Midsight) RemoveContact(address string) error {
+	err := m.a.store.RemoveContact(address)
+	m.a.changed()
+	return err
+}
+
+// Scan returns what the wallets' histories show.
+func (m *Midsight) Scan() Scan { return m.a.scan() }
+
+// Refresh fetches the wallets' histories again.
+func (m *Midsight) Refresh() { m.a.refreshNow() }
+
+// SetPaused stops or resumes watching the clipboard.
+func (m *Midsight) SetPaused(p bool) error {
+	s := m.a.store.Snapshot().Settings
+	s.Paused = p
+	err := m.a.store.SetSettings(s)
+	mygo.RunOnMain(m.a.updateMenu)
+	m.a.changed()
+	return err
+}
+
+// SetQuietOK turns notifications for known addresses off or on.
+func (m *Midsight) SetQuietOK(q bool) error {
+	s := m.a.store.Snapshot().Settings
+	s.QuietOK = q
+	err := m.a.store.SetSettings(s)
+	m.a.changed()
+	return err
+}
+
+// SetLaunchAtLogin opens Midsight when the user logs in, or stops it.
+func (m *Midsight) SetLaunchAtLogin(on bool) error {
+	err := mygo.App.SetOpenAtLogin(on)
+	m.a.changed()
+	return err
+}
+
+// TestNotification shows a sample notification. The first one asks the
+// user for permission on macOS.
+func (m *Midsight) TestNotification() {
+	show(mygo.NewNotification(mygo.NotificationOptions{
+		Title: "Midsight is watching",
+		Body:  "Copy a Solana address anywhere, and Midsight checks it here.",
+		Group: "setup",
+	}))
+}
+
+// FinishSetup ends first-run setup.
+func (m *Midsight) FinishSetup() error {
+	if len(m.a.store.Snapshot().Wallets) == 0 {
+		return store.ErrLastWallet
+	}
+	err := m.a.store.FinishSetup()
+	m.a.changed()
+	return err
+}
+
+// EraseAll forgets every wallet, contact, check and history, and starts
+// setup again.
+func (m *Midsight) EraseAll() error {
+	err := m.a.store.Reset()
+	m.a.mu.Lock()
+	m.a.recent = nil
+	m.a.mu.Unlock()
+	m.a.changed()
+	return err
+}
+
+// Open shows the main window at a view: check, contacts, wallets,
+// history, settings or setup.
+func (m *Midsight) Open(view string) { mygo.RunOnMain(func() { m.a.openMain(view) }) }
+
+// ClosePanel closes the menu bar panel.
+func (m *Midsight) ClosePanel() {
+	mygo.RunOnMain(func() {
+		if m.a.panel != nil {
+			m.a.panel.Close()
+		}
+	})
+}
+
+// DismissAlert closes the warning window.
+func (m *Midsight) DismissAlert() {
+	mygo.RunOnMain(func() {
+		if m.a.alert != nil {
+			m.a.alert.Close()
+		}
+	})
+}
+
+// OpenExplorer shows an address on Solscan, in the browser.
+func (m *Midsight) OpenExplorer(address string) error {
+	a, ok := addr.Parse(address)
+	if !ok {
+		return store.ErrNotAddress
+	}
+	return mygo.Shell.OpenExternal("https://solscan.io/account/" + a)
+}
+
+// OpenLink opens one of Midsight's own pages in the browser.
+func (m *Midsight) OpenLink(which string) error {
+	links := map[string]string{
+		"site":      "https://midsight.app",
+		"coingecko": "https://www.coingecko.com/en/api",
+		"privacy":   "https://midsight.app/#privacy",
+	}
+	u, ok := links[which]
+	if !ok {
+		return errors.New("unknown link")
+	}
+	return mygo.Shell.OpenExternal(u)
+}
+
+// Ping reports whether Midsight's server answers.
+func (m *Midsight) Ping() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return m.a.api.Health(ctx) == nil
+}

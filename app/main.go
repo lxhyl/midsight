@@ -1,27 +1,26 @@
 // Midsight is a menu bar app that reads the clipboard (and never writes it)
-// and warns when a copied Solana address is a poisoned lookalike.
-//
-// This is the D1 trial: tray, flyout, clipboard watching with the privacy
-// filter, local lookalike and clipper checks, notifications and the alert
-// window. The address book, the Worker checks and the token card follow.
+// and warns when a copied Solana address is a poisoned lookalike, a forged
+// one, or not a wallet at all.
 package main
 
 import (
-	"context"
 	_ "embed"
-	"fmt"
+	"errors"
 	"log"
 	"os"
-	"slices"
+	"path/filepath"
+	"runtime"
 	"sync"
-	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/transfer"
 
-	"github.com/WatchPugDao/midsight/app/internal/addr"
+	"github.com/WatchPugDao/midsight/app/internal/api"
+	"github.com/WatchPugDao/midsight/app/internal/fingerprint"
 	"github.com/WatchPugDao/midsight/app/internal/guard"
+	"github.com/WatchPugDao/midsight/app/internal/store"
 )
+
+const version = "0.2.0"
 
 //go:embed resources/tray-template.png
 var trayIcon []byte
@@ -29,8 +28,8 @@ var trayIcon []byte
 //go:embed resources/tray-red.png
 var trayAlertIcon []byte
 
-// debug logs what the clipboard watcher decided, never what it read:
-// a category, and for addresses only their short form.
+// debug logs what Midsight decided, never what it read: a category, and
+// for addresses only their short form.
 var debug = os.Getenv("MIDSIGHT_DEBUG") != ""
 
 func logf(format string, args ...any) {
@@ -39,201 +38,59 @@ func logf(format string, args ...any) {
 	}
 }
 
-// Level is a check's verdict.
-type Level string
+func platform() string { return runtime.GOOS }
 
-const (
-	LevelOK    Level = "ok"
-	LevelInfo  Level = "info"
-	LevelBlock Level = "block"
-)
-
-// Check is one copied address and what Midsight concluded.
-type Check struct {
-	Address string    `json:"address"`
-	Short   string    `json:"short"`
-	Level   Level     `json:"level"`
-	Title   string    `json:"title"`
-	Detail  string    `json:"detail"`
-	Similar string    `json:"similar,omitempty"` // the address it imitates
-	Label   string    `json:"label,omitempty"`   // the name of the known address
-	At      time.Time `json:"at"`
-}
-
-// Known is an address the user trusts. The trial knows one, the test
-// wallet; the address book replaces this list.
-type Known struct {
-	Address string
-	Label   string
-}
-
-var known = []Known{{Address: "3MRS7MGBz7nuffosoqmFGmJBXXmpyMm8TQKEufZc7MqU", Label: "Test wallet"}}
-
-// Checked tells open pages about each new check.
-var Checked = mygo.NewEvent[Check]("checked")
-
-// Midsight is the service the pages call.
-type Midsight struct {
-	mu      sync.Mutex
-	recent  []Check
-	paused  bool
-	dismiss func()
-}
-
-// DismissAlert closes the warning window.
-func (m *Midsight) DismissAlert() {
-	if m.dismiss != nil {
-		m.dismiss()
-	}
-}
-
-// Recent returns the latest checks, newest first.
-func (m *Midsight) Recent() []Check {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return slices.Clone(m.recent)
-}
-
-// Latest returns the newest check, or an empty one.
-func (m *Midsight) Latest() Check {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if len(m.recent) == 0 {
-		return Check{}
-	}
-	return m.recent[0]
-}
-
-// SetPaused stops or resumes watching the clipboard.
-func (m *Midsight) SetPaused(p bool) {
-	m.mu.Lock()
-	m.paused = p
-	m.mu.Unlock()
-}
-
-// Paused reports whether watching is paused.
-func (m *Midsight) Paused() bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.paused
-}
-
-func (m *Midsight) add(c Check) {
-	m.mu.Lock()
-	m.recent = append([]Check{c}, m.recent...)
-	if len(m.recent) > 50 {
-		m.recent = m.recent[:50]
-	}
-	m.mu.Unlock()
-}
-
-// judge applies the local rules: R1/R2 known, R3 lookalike, R9 clipper.
-func judge(a string, hijack *guard.Hijack, now time.Time) Check {
-	c := Check{Address: a, Short: addr.Short(a), At: now}
-	if hijack != nil {
-		c.Level, c.Similar = LevelBlock, hijack.Copied
-		c.Title = "Your clipboard was changed"
-		c.Detail = fmt.Sprintf("You copied %s, and %s later the clipboard held %s, which only looks like it. "+
-			"Something on this computer may be swapping addresses. Do not paste it.",
-			addr.Short(hijack.Copied), hijack.After.Round(10*time.Millisecond), addr.Short(a))
-		return c
-	}
-	for _, k := range known {
-		if k.Address == a {
-			c.Level, c.Label = LevelOK, k.Label
-			c.Title = k.Label
-			c.Detail = "Exactly the address you saved."
-			return c
-		}
-	}
-	for _, k := range known {
-		if addr.Lookalike(a, k.Address, 3) {
-			p, s := addr.CommonEnds(a, k.Address)
-			c.Level, c.Similar, c.Label = LevelBlock, k.Address, k.Label
-			c.Title = "Not " + k.Label
-			c.Detail = fmt.Sprintf("Same first %d and last %d characters as %s (%s), but a different middle. "+
-				"This is how poisoned addresses look.", p, s, k.Label, addr.Short(k.Address))
-			return c
-		}
-	}
-	c.Level = LevelInfo
-	c.Title = "First time you see this address"
-	c.Detail = "It matches nothing you saved."
-	return c
-}
+// testHooks, set by test builds only, binds what tests drive the app with.
+var testHooks func(*app)
 
 type app struct {
-	svc     *Midsight
-	tray    *mygo.Tray
-	panel   *mygo.Window
-	alert   *mygo.Window
-	clipper guard.Clipper
-	alerted bool
+	store *store.Store
+	api   *api.Client
+	key   []byte
+	sync  syncer
+
+	mu     sync.Mutex
+	recent []Check
+
+	// Main thread only.
+	tray        *mygo.Tray
+	pause       *mygo.MenuItem
+	menu        *mygo.Menu
+	panel       *mygo.Window
+	alert       *mygo.Window
+	main        *mygo.Window
+	clipper     guard.Clipper
+	alerted     bool
+	latestAlert Check
 }
 
-// onClipboard runs on the main thread after each clipboard change.
-func (a *app) onClipboard() {
-	if a.svc.Paused() {
-		return
+func (a *app) fingerprint(address string) string { return fingerprint.Of(a.key, address) }
+
+func (a *app) changed() {
+	if err := Changed.Broadcast(0); err != nil {
+		logf("broadcast: %v", err)
 	}
-	if !guard.MayRead(mygo.Clipboard.AvailableFormats()) {
-		logf("clipboard: skipped (private marker or no text)")
-		a.clipper.Forget()
-		return
-	}
-	start := time.Now()
-	text, err := mygo.Clipboard.ReadFormat(transfer.Text)
-	if d := time.Since(start); d > 500*time.Millisecond {
-		logf("clipboard: read took %s (a privacy prompt?)", d.Round(time.Millisecond))
-	}
-	if err != nil {
-		logf("clipboard: read failed: %v", err)
-		return
-	}
-	a1, ok := guard.Address(text)
-	clear(text)
-	if !ok {
-		logf("clipboard: not an address")
-		a.clipper.Forget()
-		return
-	}
-	now := time.Now()
-	var hijack *guard.Hijack
-	switch seen, h := a.clipper.Observe(a1, now); seen {
-	case guard.Repeat:
-		logf("clipboard: same copy reported again")
-		return
-	case guard.Hijacked:
-		hijack = &h
-	}
-	c := judge(a1, hijack, now)
-	logf("clipboard: %s %s", c.Level, c.Short)
-	a.svc.add(c)
-	_ = Checked.Broadcast(c)
-	a.notify(c)
 }
 
-func (a *app) notify(c Check) {
-	n := mygo.NewNotification(mygo.NotificationOptions{
-		Title:  map[Level]string{LevelOK: "✅ ", LevelInfo: "", LevelBlock: "⛔ "}[c.Level] + c.Title,
-		Body:   c.Short + " · " + c.Detail,
-		Group:  "checks",
-		Silent: c.Level != LevelBlock,
-	})
-	n.OnClick(func() { mygo.RunOnMain(a.openPanel) })
-	// Show waits for the user's answer the first time on macOS: never on
-	// the main thread, which must keep watching the clipboard.
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-		defer cancel()
-		if err := n.ShowContext(ctx); err != nil {
-			logf("notification: %v", err)
-		}
-	}()
-	if c.Level == LevelBlock {
-		a.setAlert(true)
-		a.showAlert()
+// loadKey returns the fingerprint key: from the system's credential store,
+// or a file in the app's data folder where there is none.
+func loadKey(dir string) []byte {
+	const name = "fingerprint-key"
+	if k, err := mygo.Secrets.Get(name); err == nil && len(k) == 32 {
+		return k
+	} else if err != nil && !errors.Is(err, mygo.ErrSecretNotFound) {
+		logf("secrets: %v", err)
 	}
+	path := filepath.Join(dir, name)
+	if k, err := os.ReadFile(path); err == nil && len(k) == 32 {
+		return k
+	}
+	k := fingerprint.NewKey()
+	if err := mygo.Secrets.Set(name, k); err != nil {
+		logf("secrets: %v; keeping the key in a file", err)
+		_ = os.WriteFile(path, k, 0o600)
+	}
+	return k
 }
 
 func (a *app) setAlert(on bool) {
@@ -247,13 +104,11 @@ func (a *app) setAlert(on bool) {
 	}
 	if err := a.tray.SetIcon(icon, template); err != nil {
 		logf("tray: set icon (alert %v): %v", on, err)
-	} else {
-		logf("tray: alert %v", on)
 	}
 }
 
 // showAlert opens the very prominent warning: a window above all others in
-// the middle of the screen.
+// the middle of the screen. Pages read the check it shows from Alert().
 func (a *app) showAlert() {
 	if a.alert != nil {
 		a.alert.Close()
@@ -261,20 +116,20 @@ func (a *app) showAlert() {
 	a.alert = mygo.NewWindow(mygo.WindowOptions{
 		Title:             "Midsight warning",
 		URL:               "/?view=alert",
-		Width:             560,
-		Height:            420,
+		Width:             600,
+		Height:            520,
 		AlwaysOnTop:       true,
 		DisableResize:     true,
 		DisableMinimize:   true,
 		DisableMaximize:   true,
 		DisableFullScreen: true,
-		BackgroundColor:   "light-dark(#ffffff, #1c1c1e)",
+		TitleBarStyle:     mygo.TitleBarHiddenInset,
+		BackgroundColor:   "light-dark(#fffafa, #1d1414)",
 	})
 	a.alert.Center()
 	a.alert.Focus()
 	w := a.alert
 	w.OnClosed(func() {
-		logf("alert: closed")
 		if a.alert == w {
 			a.alert = nil
 			a.setAlert(false)
@@ -282,23 +137,78 @@ func (a *app) showAlert() {
 	})
 }
 
-// openPanel opens the flyout below the menu bar icon, or closes it.
+// openPanel opens the panel under the menu bar icon, or closes it.
 func (a *app) openPanel() {
 	if a.panel != nil {
 		a.panel.Close()
 		return
 	}
-	a.panel = mygo.NewFlyout(mygo.FlyoutOptions{
-		Tray:      a.tray,
-		Placement: mygo.PlacementBottom,
-		Gap:       4,
-		Width:     360,
-		Height:    440,
-		Focusable: true,
-		Shadow:    true,
-		URL:       "/?view=panel",
+	opts := mygo.FlyoutOptions{
+		Tray:         a.tray,
+		Placement:    mygo.PlacementBottom,
+		Gap:          6,
+		Width:        380,
+		Height:       560,
+		Focusable:    true,
+		Shadow:       true,
+		CornerRadius: 16,
+		URL:          "/?view=panel",
+	}
+	if runtime.GOOS == "darwin" {
+		opts.Vibrancy = mygo.VibrancyGlass
+	} else {
+		opts.BackgroundColor = "light-dark(#f6f7f9, #1b1c20)"
+	}
+	a.panel = mygo.NewFlyout(opts)
+	w := a.panel
+	w.OnClosed(func() {
+		if a.panel == w {
+			a.panel = nil
+		}
 	})
-	a.panel.OnClosed(func() { a.panel = nil })
+}
+
+// openMain shows the main window at a view.
+func (a *app) openMain(view string) {
+	if a.panel != nil {
+		a.panel.Close()
+	}
+	if a.main != nil {
+		_ = Navigate.Emit(a.main, view)
+		a.main.Show()
+		a.main.Focus()
+		return
+	}
+	opts := mygo.WindowOptions{
+		Title:         "Midsight",
+		URL:           "/?view=main#" + view,
+		Width:         920,
+		Height:        640,
+		MinWidth:      760,
+		MinHeight:     520,
+		TitleBarStyle: mygo.TitleBarHiddenInset,
+		StateKey:      "main",
+	}
+	if runtime.GOOS == "darwin" {
+		opts.Vibrancy = mygo.VibrancySidebar
+	} else {
+		opts.Vibrancy = mygo.VibrancyMica
+	}
+	a.main = mygo.NewWindow(opts)
+	a.main.Center()
+	a.main.Focus()
+	w := a.main
+	w.OnClosed(func() {
+		if a.main == w {
+			a.main = nil
+		}
+	})
+}
+
+func (a *app) updateMenu() {
+	if a.pause != nil {
+		a.pause.Checked = a.store.Snapshot().Settings.Paused
+	}
 }
 
 func (a *app) ready() {
@@ -311,11 +221,24 @@ func (a *app) ready() {
 	if err != nil {
 		log.Fatal("tray: ", err)
 	}
-	pause := &mygo.MenuItem{Label: "Pause watching", Type: mygo.MenuItemCheckbox}
-	pause.Click = func(it *mygo.MenuItem, _ *mygo.Window) { a.svc.SetPaused(it.Checked) }
-	menu := mygo.NewMenu([]*mygo.MenuItem{
+	a.pause = &mygo.MenuItem{Label: "Pause watching", Type: mygo.MenuItemCheckbox}
+	a.pause.Click = func(it *mygo.MenuItem, _ *mygo.Window) {
+		s := a.store.Snapshot().Settings
+		s.Paused = it.Checked
+		_ = a.store.SetSettings(s)
+		a.changed()
+	}
+	a.updateMenu()
+	open := func(view string) func(*mygo.MenuItem, *mygo.Window) {
+		return func(*mygo.MenuItem, *mygo.Window) { a.openMain(view) }
+	}
+	a.menu = mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "Open Midsight", Click: func(*mygo.MenuItem, *mygo.Window) { a.openPanel() }},
-		pause,
+		{Label: "Check an address…", Click: open("check")},
+		{Label: "Address book", Click: open("contacts")},
+		{Label: "Settings…", Click: open("settings")},
+		mygo.Separator(),
+		a.pause,
 		mygo.Separator(),
 		{Role: mygo.RoleQuit},
 	})
@@ -324,29 +247,42 @@ func (a *app) ready() {
 		if a.panel != nil {
 			a.panel.Close()
 		}
-		a.tray.SetMenu(menu)
+		a.updateMenu()
+		a.tray.SetMenu(a.menu)
 		defer a.tray.SetMenu(nil)
 		a.tray.PopUpMenu()
 	})
 	mygo.Clipboard.OnChanged(a.onClipboard)
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { a.tray.Destroy() })
+	go a.refresher()
+	if !a.store.Snapshot().SetupDone {
+		a.openMain("setup")
+	}
 	logf("midsight: watching the clipboard")
 }
 
 func main() {
-	svc := &Midsight{}
-	mygo.Bind(svc)
-	a := &app{svc: svc}
-	svc.dismiss = func() {
-		mygo.RunOnMain(func() { // a.alert belongs to the main thread
-			if a.alert != nil {
-				a.alert.Close()
-			}
-		})
+	a := &app{api: api.New(), sync: syncer{states: map[string]syncState{}, kick: make(chan struct{}, 1)}}
+	mygo.Bind(&Midsight{a: a})
+	if testHooks != nil {
+		testHooks(a)
 	}
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
 	mygo.App.OnWindowAllClosed(func() {}) // a menu bar app keeps running
-	mygo.App.WhenReady(a.ready)
+	mygo.App.WhenReady(func() {
+		dir, err := mygo.App.Path(mygo.PathUserData)
+		if v := os.Getenv("MIDSIGHT_DATA"); v != "" {
+			dir, err = v, os.MkdirAll(v, 0o700) // a separate profile, for testing
+		}
+		if err != nil {
+			log.Fatal("data folder: ", err)
+		}
+		if a.store, err = store.Open(dir); err != nil {
+			log.Fatal("data: ", err)
+		}
+		a.key = loadKey(dir)
+		a.ready()
+	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}

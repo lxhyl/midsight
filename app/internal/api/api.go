@@ -66,6 +66,23 @@ func (c *Client) post(ctx context.Context, path string, body, out any) error {
 	return json.NewDecoder(res.Body).Decode(out)
 }
 
+// Health reports whether the Worker answers.
+func (c *Client) Health(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Base+"/v1/health", nil)
+	if err != nil {
+		return err
+	}
+	res, err := c.HTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return &Error{Status: res.StatusCode}
+	}
+	return nil
+}
+
 // History returns a wallet's counterparties over the last 30 or 90 days.
 func (c *Client) History(ctx context.Context, wallet string, days int) (*History, error) {
 	var h History
