@@ -51,12 +51,29 @@ func TestAddress(t *testing.T) {
 func TestClipperDetectsLookalikeSwap(t *testing.T) {
 	var c Clipper
 	t0 := time.Unix(1_800_000_000, 0)
-	if _, hit := c.Observe(gateReal, t0); hit {
+	if seen, _ := c.Observe(gateReal, t0); seen != Fresh {
 		t.Fatal("first copy is not a hijack")
 	}
-	h, hit := c.Observe(gateFake, t0.Add(300*time.Millisecond))
-	if !hit || h.Copied != gateReal || h.Replaced != gateFake {
-		t.Fatalf("swap not detected: %+v %v", h, hit)
+	seen, h := c.Observe(gateFake, t0.Add(300*time.Millisecond))
+	if seen != Hijacked || h.Copied != gateReal || h.Replaced != gateFake {
+		t.Fatalf("swap not detected: %+v %v", h, seen)
+	}
+}
+
+// Windows reports one copy as two changes. The second report of the
+// replaced address must not turn the hijack into an ordinary lookalike.
+func TestClipperRepeatsAfterSwap(t *testing.T) {
+	var c Clipper
+	t0 := time.Unix(1_800_000_000, 0)
+	c.Observe(gateReal, t0)
+	if seen, _ := c.Observe(gateReal, t0.Add(20*time.Millisecond)); seen != Repeat {
+		t.Errorf("same copy reported twice: got %v, want Repeat", seen)
+	}
+	if seen, _ := c.Observe(gateFake, t0.Add(600*time.Millisecond)); seen != Hijacked {
+		t.Fatalf("swap after a repeated report: got %v, want Hijacked", seen)
+	}
+	if seen, _ := c.Observe(gateFake, t0.Add(620*time.Millisecond)); seen != Repeat {
+		t.Errorf("second report of the swap: got %v, want Repeat", seen)
 	}
 }
 
@@ -64,20 +81,20 @@ func TestClipperIgnoresOrdinaryCopies(t *testing.T) {
 	var c Clipper
 	t0 := time.Unix(1_800_000_000, 0)
 	c.Observe(gateReal, t0)
-	if _, hit := c.Observe(cdcReal, t0.Add(time.Second)); hit {
+	if seen, _ := c.Observe(cdcReal, t0.Add(time.Second)); seen != Fresh {
 		t.Error("two unrelated addresses are not a hijack")
 	}
 	c.Observe(gateReal, t0.Add(10*time.Second))
-	if _, hit := c.Observe(gateFake, t0.Add(13*time.Second)); hit {
+	if seen, _ := c.Observe(gateFake, t0.Add(13*time.Second)); seen != Fresh {
 		t.Error("a lookalike copied long after is the user's copy, judged by the other rules")
 	}
 	c.Observe(gateReal, t0.Add(20*time.Second))
-	if _, hit := c.Observe(gateReal, t0.Add(20500*time.Millisecond)); hit {
-		t.Error("copying the same address twice is not a hijack")
+	if seen, _ := c.Observe(gateReal, t0.Add(25*time.Second)); seen != Fresh {
+		t.Error("copying the same address again later is a fresh copy")
 	}
 	c.Observe(gateReal, t0.Add(30*time.Second))
 	c.Forget()
-	if _, hit := c.Observe(gateFake, t0.Add(30500*time.Millisecond)); hit {
+	if seen, _ := c.Observe(gateFake, t0.Add(30500*time.Millisecond)); seen != Fresh {
 		t.Error("non-address content in between resets the detector")
 	}
 }

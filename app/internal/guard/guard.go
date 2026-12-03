@@ -81,16 +81,34 @@ type Hijack struct {
 	After            time.Duration
 }
 
+// Seen is what Observe makes of an address on the clipboard.
+type Seen int
+
+const (
+	// Fresh is a copy to check.
+	Fresh Seen = iota
+	// Repeat is the address already there, reported again within
+	// ClipperWindow: Windows can report one copy as two changes. It needs no
+	// second check, and must not replace a hijack found for the first.
+	Repeat
+	// Hijacked is a lookalike that replaced the copied address.
+	Hijacked
+)
+
 // Observe records the address now on the clipboard. It reports a hijack
 // when the previous address, seen within ClipperWindow, looks like this one
 // but is not it.
-func (c *Clipper) Observe(a string, now time.Time) (Hijack, bool) {
+func (c *Clipper) Observe(a string, now time.Time) (Seen, Hijack) {
 	prev, at := c.last, c.at
 	c.last, c.at = a, now
-	if prev == "" || now.Sub(at) > ClipperWindow || !addr.Lookalike(prev, a, 3) {
-		return Hijack{}, false
+	recent := prev != "" && now.Sub(at) <= ClipperWindow
+	switch {
+	case recent && prev == a:
+		return Repeat, Hijack{}
+	case recent && addr.Lookalike(prev, a, 3):
+		return Hijacked, Hijack{Copied: prev, Replaced: a, After: now.Sub(at)}
 	}
-	return Hijack{Copied: prev, Replaced: a, After: now.Sub(at)}, true
+	return Fresh, Hijack{}
 }
 
 // Forget clears the last address, as when the clipboard holds something

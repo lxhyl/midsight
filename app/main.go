@@ -199,7 +199,11 @@ func (a *app) onClipboard() {
 	}
 	now := time.Now()
 	var hijack *guard.Hijack
-	if h, hit := a.clipper.Observe(a1, now); hit {
+	switch seen, h := a.clipper.Observe(a1, now); seen {
+	case guard.Repeat:
+		logf("clipboard: same copy reported again")
+		return
+	case guard.Hijacked:
 		hijack = &h
 	}
 	c := judge(a1, hijack, now)
@@ -237,10 +241,14 @@ func (a *app) setAlert(on bool) {
 		return
 	}
 	a.alerted = on
+	icon, template := trayIcon, true
 	if on {
-		_ = a.tray.SetIcon(trayAlertIcon, false)
+		icon, template = trayAlertIcon, false
+	}
+	if err := a.tray.SetIcon(icon, template); err != nil {
+		logf("tray: set icon (alert %v): %v", on, err)
 	} else {
-		_ = a.tray.SetIcon(trayIcon, true)
+		logf("tray: alert %v", on)
 	}
 }
 
@@ -266,6 +274,7 @@ func (a *app) showAlert() {
 	a.alert.Focus()
 	w := a.alert
 	w.OnClosed(func() {
+		logf("alert: closed")
 		if a.alert == w {
 			a.alert = nil
 			a.setAlert(false)
