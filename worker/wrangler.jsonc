@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "midsight-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-16",
+  "compatibility_flags": ["nodejs_compat"],
+  // 8787 is taken by the site preview in this repo.
+  "dev": { "ip": "127.0.0.1", "port": 8797 },
+  // Midsight promises not to keep what it is asked about. Invocation logs
+  // and traces would record request and CoinGecko URLs, which contain wallet
+  // addresses, so they stay off; our own logs carry no addresses.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "vars": {
+    "COINGECKO_BASE": "https://pro-api.coingecko.com/api/v3",
+    "SOLANA_RPC_URL": "https://api.mainnet-beta.solana.com"
+  },
+  // Per client IP: 30 requests a minute.
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
+  ]
+  // Secret: COINGECKO_API_KEY (wrangler secret put; locally in .dev.vars).
+}
