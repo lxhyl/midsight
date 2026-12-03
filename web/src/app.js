@@ -4,12 +4,10 @@ const $ = (s, el = document) => el.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Set this to the deployed Worker (e.g. https://api.midsight.app) once it exists.
 const API_BASE = 'https://api.midsight.app';
 
 // ---------- the two addresses everything is built around ----------
 const B = DATA.cases.cryptocom;
-const A = DATA.cases.gate;
 const TOKEN = DATA.chain.fake_token;
 const REAL = B.transfers.find(t => t.dir === 'out' && t.symbol === 'SOL' && t.amount === '10.0').cp;
 const LOSS = B.transfers[B.transfers.length - 1];
@@ -38,7 +36,7 @@ const top = $('.top');
 const onScroll = () => top.classList.toggle('scrolled', scrollY > 8);
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-// ---------- hero: the eye, drawn with the two real addresses ----------
+// ---------- the eye, drawn with the two real addresses ----------
 // The descriptions run on curves parallel to the eyelids when there is room for them (wide screens).
 const wideEye = matchMedia('(min-width: 900px)');
 let eyeBuilt = false;
@@ -184,28 +182,24 @@ async function fingerprint(addr) {
   return fp;
 }
 
-// ---------- the replay console (case B) ----------
+// ---------- try it: the wallet's real activity at 19:28 on 3 Dec 2025 ----------
 const T = B.transfers;
-const byTx = prefix => T.filter(t => t.tx.startsWith(prefix));
+const byTx = tx => T.filter(t => t.tx === tx);
 const paid = T.find(t => t.cp === REAL && t.dir === 'out');
 const fakeDust = T.find(t => t.cp === FAKE && t.dir === 'in');
 const forged = T.filter(t => t.cp === FAKE && t.dir === 'out' && t.mint === TOKEN.mint);
-const airdropTx = T.find(t => t.dir === 'in' && t.mint === TOKEN.mint).tx;
-const airdrop = byTx(airdropTx);
+const airdrop = byTx(T.find(t => t.dir === 'in' && t.mint === TOKEN.mint).tx);
 const DUSTER = airdrop[0].cp;
-const delegate = TOKEN.permanent_delegate;
 
 const rows = [
-  ...forged.slice().reverse().map(t => ({ dir: 'out', time: t.t, cp: t.cp, lines: [[t.amount, symOf(t)]], copy: FAKE, focus: 'forged' })),
-  { dir: 'in', time: fakeDust.t, cp: FAKE, lines: [[fakeDust.amount, 'SOL']], copy: FAKE, focus: 'dust' },
-  { dir: 'in', time: airdrop[0].t, cp: DUSTER,
-    lines: [[airdrop.filter(t => t.mint === TOKEN.mint).reduce((s, t) => s + Number(t.amount), 0), TOKEN.symbol], ...airdrop.filter(t => t.symbol === 'SOL').map(t => [t.amount, 'SOL'])],
-    copy: DUSTER, token: TOKEN.mint },
-  { dir: 'out', time: paid.t, cp: REAL, lines: [[paid.amount, 'SOL']], copy: REAL },
+  ...forged.slice().reverse().map(t => ({ dir: 'out', time: t.t, cp: t.cp, lines: [[t.amount, symOf(t)]] })),
+  { dir: 'in', time: fakeDust.t, cp: FAKE, lines: [[fakeDust.amount, 'SOL']] },
+  { dir: 'in', time: airdrop[0].t, cp: DUSTER, token: TOKEN.mint,
+    lines: [[airdrop.filter(t => t.mint === TOKEN.mint).reduce((s, t) => s + Number(t.amount), 0), TOKEN.symbol], ...airdrop.filter(t => t.symbol === 'SOL').map(t => [t.amount, 'SOL'])] },
+  { dir: 'out', time: paid.t, cp: REAL, lines: [[paid.amount, 'SOL']] },
 ];
 const shownTx = new Set([...forged, fakeDust, ...airdrop, paid].map(t => t.tx));
-const before = T.filter(t => t !== LOSS);
-const hiddenCount = before.filter(t => !shownTx.has(t.tx)).length;
+const hiddenCount = T.filter(t => t !== LOSS && !shownTx.has(t.tx)).length;
 
 const ICON_OUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12L12 4M6 4h6v6"/></svg>';
 const ICON_IN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L4 12M10 12H4V6"/></svg>';
@@ -214,258 +208,210 @@ function renderActivity() {
   $('#wallet-addr').textContent = short(SELF, 4, 4);
   $('#victim-short').textContent = short(SELF, 4, 4);
   const fakeRows = rows.filter(r => r.lines.some(l => l[1] === TOKEN.symbol)).length;
-  $('#hidden-count').textContent = `${fakeRows} of the SOL amounts above aren't SOL. ${hiddenCount} spam transfers from other addresses are hidden. Times are UTC.`;
+  $('#hidden-count').textContent = `${fakeRows} of the "SOL" amounts above are a fake token. ${hiddenCount} spam transfers are hidden. Times are UTC.`;
   $('#activity').innerHTML = rows.map((r, i) => {
     const [first, ...rest] = r.lines;
     const sign = r.dir === 'out' ? '−' : '+';
     return `<li class="act" data-row="${i}">
       <span class="act-icon">${r.dir === 'out' ? ICON_OUT : ICON_IN}</span>
-      <span class="act-main">
-        <span class="act-what">${r.dir === 'out' ? 'Sent' : 'Received'}</span>
-        <span class="act-who">${r.dir === 'out' ? 'To' : 'From'} ${short(r.cp, 4, 5)}</span>
-      </span>
-      <span class="act-amt">${sign}${fmtAmount(first[0])} <span class="act-sym">${esc(first[1])}</span>${rest.map(l => `<small>${sign}${fmtAmount(l[0])} ${esc(l[1])}</small>`).join('')}<small>${hms(r.time)}</small></span>
-      <span class="copy-cell"><button class="copy" type="button" data-copy="row" data-row="${i}" aria-label="Copy ${short(r.cp, 4, 5)} (demo, your clipboard is not touched)"><span>Copy</span></button>${r.token ? `<br><button class="copy copy-token" type="button" data-copy="token" data-row="${i}" aria-label="Copy the token address (demo)"><span>Copy token</span></button>` : ''}</span>
+      <span class="act-main"><span class="act-what">${r.dir === 'out' ? 'Sent' : 'Received'}</span><span class="act-who">${r.dir === 'out' ? 'To' : 'From'} ${short(r.cp, 4, 5)}</span></span>
+      <span class="act-amt">${sign}${fmtAmount(first[0])} ${esc(first[1])}${rest.map(l => `<small>${sign}${fmtAmount(l[0])} ${esc(l[1])}</small>`).join('')}<small>${hms(r.time)}</small></span>
+      <span class="copy-cell"><button class="copy" type="button" data-copy="row" data-row="${i}" aria-label="Copy ${short(r.cp, 4, 5)}"><span>Copy</span></button>${r.token ? `<button class="copy copy-token" type="button" data-copy="token" aria-label="Copy the token's address"><span>Copy token</span></button>` : ''}</span>
     </li>`;
   }).join('');
 }
 
-function addrHTML(addr, ref, kind) {
-  const { p, s } = ref ? endMatch(addr, ref) : { p: addr.length, s: 0 };
-  return [...addr].map((c, i) => {
-    if (!ref) return c;
-    if (i < p || i >= addr.length - s) return `<span class="e">${c}</span>`;
-    return kind === 'fake' ? `<span class="x">${c}</span>` : `<span class="q">${c}</span>`;
-  }).join('');
-}
-const addrRow = async (label, addr, ref, kind) =>
-  `<div class="cmp-row"><span class="cmp-k">${label}</span><span><span class="addr">${addrHTML(addr, ref, kind)}</span><span class="fp" title="Private fingerprint">${await fingerprint(addr)}</span></span></div>`;
+// ---------- the app's verdicts (app/internal/rules), on this wallet's data ----------
+// SOL in dollars at the nearest hourly CoinGecko price, as the app values transfers.
+const solUsd = iso => DATA.chain.sol_usd.reduce((a, b) => Math.abs(secs(b.t) - secs(iso)) < Math.abs(secs(a.t) - secs(iso)) ? b : a).usd;
+const usd = v => v >= 1000 ? '$' + Math.round(v).toLocaleString('en-US') : v >= 1 ? '$' + v.toFixed(2) : v > 0 ? 'less than $1' : '$0';
+const day = iso => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const dust = v => v < 0.0001 ? 'worth almost nothing' : `worth $${v.toFixed(4)}`;
+const POISONED = 'It first reached your wallet as a tiny transfer, the way poisoners plant a lookalike in your history for you to copy later.';
+const PAID_NAME = 'The address you paid once';
+const { p: LP, s: LS } = endMatch(FAKE, REAL);
 
-const foot = what => `<div class="mid-foot">${what}</div>`;
-const CG = '<a href="https://www.coingecko.com/en/api" rel="noopener">Data by CoinGecko</a>';
-
-async function verdict(kind, focus) {
-  const { p, s } = endMatch(FAKE, REAL);
-  const dustGap = secs(fakeDust.t) - secs(paid.t);
+function judge(kind) {
   switch (kind) {
-    case 'idle': return { tone: 'idle', html: `
-      <div class="verdict-head"><span class="big-pip"></span><div>
-        <div class="verdict-title">Watching your clipboard</div>
-        <p class="verdict-text">Copy an address from the wallet. Midsight checks it against this wallet's own history before you get a chance to paste it.</p></div></div>
-      <div class="verdict-section"><div class="vs-label">What it knows about this wallet</div>
-        <ul class="idle-list"><li>Its address, ${short(SELF, 4, 4)}, entered on first launch</li><li>Every transfer in and out for the last 90 days, from CoinGecko</li><li>Who signed each outgoing transfer, from Solana</li></ul></div>` };
-
-    case 'self': return { tone: 'green', html: `
-      <div class="verdict-head"><span class="big-pip"></span><div>
-        <div class="verdict-title">Your wallet</div>
-        <p class="verdict-text">This is Main wallet, the one you set up. Safe to paste where you want to receive funds.</p></div></div>
-      <div class="verdict-section"><div class="cmp">${await addrRow('You copied', SELF)}</div></div>` };
-
-    case 'real': return { tone: 'green', html: `
-      <div class="verdict-head"><span class="big-pip"></span><div>
-        <div class="verdict-title">Paid before</div>
-        <p class="verdict-text">You sent ${fmtAmount(paid.amount)} SOL to this address on 3 Dec 2025 at ${hms(paid.t)}, and you signed it yourself.</p></div></div>
-      <div class="verdict-section"><div class="cmp">${await addrRow('You copied', REAL)}</div></div>
-      <div class="verdict-section"><div class="vs-label">Worth knowing</div><ul class="evidence">
-        <li>A lookalike of this address has contacted you: <span class="mono-inline">${short(FAKE, 8, 6)}</span> sent you dust at ${hms(fakeDust.t)}. Midsight will stop you if you copy that one.</li></ul></div>
-      ${foot(`${CG}: transfers. Solana RPC: signers.`)}` };
-
-    case 'fake': return { tone: 'red', html: `
-      <div class="verdict-head"><span class="big-pip"></span><div>
-        <div class="verdict-title">Lookalike address</div>
-        <p class="verdict-text">This is not the address you paid. It shares the first ${p} and last ${s} characters with the address you sent ${fmtAmount(paid.amount)} SOL at ${hms(paid.t)}, and differs in the middle.</p></div></div>
-      <div class="verdict-section"><div class="cmp">
-        ${await addrRow('You copied', FAKE, REAL, 'fake')}
-        ${await addrRow('You paid', REAL, FAKE, 'real')}
-      </div></div>
-      <div class="verdict-section"><div class="vs-label">Evidence</div><ul class="evidence">
-        <li class="${focus === 'dust' ? 'hl' : ''}"><span><b>Dust sender.</b> It first reached you at ${hms(fakeDust.t)} with ${fakeDust.amount} SOL, ${dustGap} seconds after your payment.</span></li>
-        <li class="${focus === 'forged' ? 'hl' : ''}"><span><b>Forged history.</b> Your history shows two payments to it, ${forged.map(t => fmtAmount(t.amount)).join(' and ')} of a token that displays as SOL but isn't. You signed neither. The lookalike and <span class="mono-inline">${short(delegate, 4, 4)}</span>, which controls that token, did. CoinGecko doesn't list the token.</span></li>
-        <li class="na"><span>Your clipboard is unchanged. Midsight warns; it never edits what you copied.</span></li>
-      </ul></div>
-      ${foot(`${CG}: transfers and token listing. Solana RPC: signers. Emoji fingerprints are keyed to your computer, so a lookalike can't copy them.`)}` };
-
-    case 'duster': return { tone: 'red', html: `
-      <div class="verdict-head"><span class="big-pip"></span><div>
-        <div class="verdict-title">Dust sender</div>
-        <p class="verdict-text">Don't send anything here. This address first reached you at ${hms(airdrop[0].t)} with dust and a fake token, and you have never paid it.</p></div></div>
-      <div class="verdict-section"><div class="cmp">${await addrRow('You copied', DUSTER)}</div></div>
-      <div class="verdict-section"><div class="vs-label">Evidence</div><ul class="evidence">
-        <li><span><b>Dust.</b> ${airdrop.filter(t => t.symbol === 'SOL').map(t => `${t.amount} SOL`).join(', ')}, worth well under $0.01.</span></li>
-        <li><span><b>Fake token.</b> It also sent you ${fmtAmount(airdrop.filter(t => t.mint === TOKEN.mint).reduce((a, t) => a + Number(t.amount), 0))} of a token that displays as SOL but isn't. That token was later moved out of your account to forge payments to a lookalike.</span></li>
-      </ul></div>
-      ${foot(`${CG}: transfers and prices.`)}` };
-
-    case 'token': {
-      const supply = (BigInt(TOKEN.supply) / 10n ** BigInt(TOKEN.decimals)).toLocaleString('en-US');
-      return { tone: 'red', html: `
-      <div class="verdict-head"><span class="big-pip"></span><div>
-        <div class="verdict-title">Token check: high risk</div>
-        <p class="verdict-text">${esc(TOKEN.name)}. Its symbol displays as SOL, but this is not SOL.</p></div></div>
-      <div class="verdict-section"><div class="cmp">${await addrRow('You copied', TOKEN.mint)}</div></div>
-      <div class="verdict-section"><div class="vs-label">Evidence</div><ul class="evidence">
-        <li><span><b>Unknown to CoinGecko.</b> No listing, no pools, no price.</span></li>
-        <li><span><b>Fake letters.</b> The symbol is ${[...TOKEN.symbol].map(c => c.charCodeAt(0) < 128 ? c : `Armenian ${c} (U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')})`).join(', ')}.</span></li>
-        <li><span><b>Permanent delegate.</b> It's a Token-2022 token, and <span class="mono-inline">${short(delegate, 4, 4)}</span> can move it out of any holder's account, yours included.</span></li>
-        <li><span><b>Endless supply.</b> ${supply} tokens, the most the token program allows.</span></li>
-      </ul></div>
-      ${foot(`${CG}: token info. Solana RPC: mint account.`)}` };
+    case 'self': return { level: 'ok', title: 'Main wallet', detail: 'Your own wallet.', addr: SELF, tags: [['Wallet'], ['Main wallet', 'known']] };
+    case 'real': return { level: 'ok', title: "You've paid this address", detail: `Paid once, ${usd(Number(paid.amount) * solUsd(paid.t))} in all, last on ${day(paid.t)}.`,
+      addr: REAL, tags: [['Wallet']], evidence: ["From your wallet's last 90 days, by CoinGecko"] };
+    case 'fake': return { level: 'block', title: 'Not the address you paid', detail: POISONED, addr: FAKE, top: 'You copied', similar: REAL, similarName: PAID_NAME,
+      evidence: [
+        `First seen ${day(fakeDust.t)}, sending you dust (${dust(Number(fakeDust.amount) * solUsd(fakeDust.t))})`,
+        `Imitates the address you paid once: same first ${LP} and last ${LS} characters`,
+        `${forged.length} "payments" to it in "${TOKEN.symbol}", a token whose delegate can move it out of your wallet without your signature`,
+        `The token's symbol "${TOKEN.symbol}" uses lookalike letters`,
+      ] };
+    case 'duster': {
+      const d = airdrop.find(t => t.symbol === 'SOL');
+      return { level: 'block', title: 'This address poisoned your history', detail: POISONED, addr: DUSTER, top: 'You copied',
+        evidence: [`First seen ${day(d.t)}, sending you dust (${dust(Number(d.amount) * solUsd(d.t))})`] };
     }
-
-    case 'clipper': return { tone: 'red', html: `
-      <div class="verdict-head"><span class="big-pip"></span><div>
-        <div class="verdict-title">Your clipboard was changed</div>
-        <p class="verdict-text">You copied the address you paid at ${hms(paid.t)}. Less than a second later your clipboard held a lookalike instead. Something on this computer may be rewriting copied addresses.</p></div></div>
-      <div class="verdict-section"><div class="cmp">
-        ${await addrRow('You copied', REAL, FAKE, 'real')}
-        ${await addrRow('Clipboard now', FAKE, REAL, 'fake')}
-      </div></div>
-      <div class="verdict-section"><div class="vs-label">What to do</div><ul class="evidence">
-        <li><span>Don't paste. Midsight never writes to the clipboard, so the change came from something else.</span></li>
-        <li><span>Run a malware scan before you send anything from this computer.</span></li>
-      </ul></div>` };
+    case 'token': return { level: 'warn', title: `Token: ${TOKEN.symbol}`, detail: "This is a token's address, not a wallet. Never send funds to it: they would be lost.",
+      addr: TOKEN.mint, tags: [['Token']], token: true,
+      evidence: [
+        "Someone can move anyone's balance of it (permanent delegate)",
+        'CoinGecko has no market data for it',
+        ...(TOKEN.mint_authority ? ['Its supply can still grow (mint authority is set)'] : []),
+        ...(TOKEN.freeze_authority ? ["Holders' tokens can be frozen (freeze authority is set)"] : []),
+      ] };
+    case 'clipper': return { level: 'block', title: 'Your clipboard was changed',
+      detail: 'You copied one address, and 600ms later the clipboard held another that only looks like it. Something on this computer may be swapping addresses.',
+      addr: FAKE, top: 'On your clipboard now', similar: REAL, similarName: 'What you copied',
+      evidence: [`Same first ${LP} and last ${LS} characters, different middle`, 'Do not paste it. Scan this computer for malware before you send anything.'] };
   }
 }
 
-const desk = $('#desk');
-const mid = $('#mid');
-const midBody = $('#mid-body');
-let showSeq = 0;
-async function show(kind, focus) {
-  const seq = ++showSeq;
-  const v = await verdict(kind, focus);
-  if (seq !== showSeq) return;
-  mid.className = `win win-mid v-${v.tone}`;
-  midBody.innerHTML = v.html;
-  desk.dataset.state = v.tone;
+// ---------- the app's pieces, in HTML ----------
+const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16.2 9.5"/>',
+  warn: '<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.2M12 17.2v.1"/>',
+  block: '<path d="M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z"/><path d="M12 7.5v5.5M12 16.4v.1"/>',
+  external: '<path d="M14 4.5h5.5V10M19.5 4.5L11 13M17 14v5.5H4.5V7H10"/>',
+  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5h4a1.8 1.8 0 010 3.6h-3a1.8 1.8 0 000 3.6h4M12 7.5v1.8M12 16.7v1.8"/>',
+};
+const levelIcon = level => `<span class="level-icon ${level}">${icon(ICONS[level])}</span>`;
+const solscan = (a, label) => `<a class="link-btn" href="https://solscan.io/account/${a}" target="_blank" rel="noopener">${icon(ICONS.external)}${label}</a>`;
+const fpHTML = async a => `<span class="fp" title="This address's private fingerprint">${await fingerprint(a)}</span>`;
+
+// An address as the app draws it: quiet ends, or, next to the address it imitates, the differing characters marked.
+function addrHTML(value, other, size = 'm', trusted = false) {
+  if (!other) return `<span class="addr ${size}"><span class="end">${value.slice(0, 4)}</span><span class="mid">${value.slice(4, -4)}</span><span class="end">${value.slice(-4)}</span></span>`;
+  const { p, s } = endMatch(value, other);
+  const mid = [...value.slice(p, value.length - s)].map((ch, i) => ch !== other[p + i] ? `<span class="diff">${ch}</span>` : `<span class="mid">${ch}</span>`).join('');
+  return `<span class="addr ${size}${trusted ? ' trusted' : ''}"><span class="same">${value.slice(0, p)}</span>${mid}<span class="same">${value.slice(value.length - s)}</span></span>`;
 }
 
-function rememberActive(rowEl) {
-  for (const r of document.querySelectorAll('.act.active')) r.classList.remove('active');
-  rowEl?.classList.add('active');
+function tokenHTML() {
+  const stat = (k, v) => `<div class="tstat"><span>${k}</span><strong>${v}</strong></div>`;
+  return `<div class="token">
+    <div class="token-head">${icon(ICONS.coin)}<strong>${esc(TOKEN.symbol)}</strong><span class="muted">${esc(TOKEN.name)}</span></div>
+    <div class="tstats">${stat('Price', '—')}${stat('Liquidity', '—')}${stat('24h volume', '—')}${stat('Oldest top pool', '—')}${stat('Top 10 holders', '—')}${stat('GT score', '—')}</div>
+    <div class="chips">
+      <span class="chip ${TOKEN.mint_authority ? 'bad' : ''}">${TOKEN.mint_authority ? 'Can mint more' : 'Fixed supply'}</span>
+      <span class="chip ${TOKEN.freeze_authority ? 'bad' : ''}">${TOKEN.freeze_authority ? 'Can freeze' : 'No freeze'}</span>
+      ${TOKEN.permanent_delegate ? '<span class="chip bad">Permanent delegate</span>' : ''}
+      ${TOKEN.program.startsWith('TokenzQd') ? '<span class="chip">Token-2022</span>' : ''}
+    </div>
+    <div class="source">Market data by CoinGecko · authorities read from Solana</div>
+  </div>`;
 }
+
+async function cardHTML(v) {
+  const tags = (v.tags || []).map(([t, k]) => `<span class="tag${k ? ' ' + k : ''}">${esc(t)}</span>`).join('');
+  return `<div class="verdict ${v.level}">
+    <div class="verdict-head">${levelIcon(v.level)}<div class="verdict-title"><h4>${esc(v.title)}</h4><p>${esc(v.detail)}</p></div></div>
+    <div class="verdict-addr">${v.similar ? `<div class="label">${v.top}</div>` : ''}${addrHTML(v.addr, v.similar)}<div class="addr-meta">${await fpHTML(v.addr)}${tags}</div></div>
+    ${v.similar ? `<div class="verdict-addr imitates"><div class="label">${esc(v.similarName)}</div>${addrHTML(v.similar, v.addr, 'm', true)}<div class="addr-meta">${await fpHTML(v.similar)}</div></div>` : ''}
+    ${v.evidence?.length ? `<ul class="evidence">${v.evidence.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+    ${v.token ? tokenHTML() : ''}
+    <div class="actions">${solscan(v.addr, 'Solscan')}</div>
+  </div>`;
+}
+
+async function alertHTML(v) {
+  return `<div class="alert-win" role="alertdialog" aria-modal="true" aria-labelledby="alert-title" aria-describedby="alert-detail">
+    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <header class="alert-head">
+      <span class="alert-icon">${icon(ICONS.block)}</span>
+      <div>
+        <p class="eyebrow"><svg aria-hidden="true"><use href="#mark"/></svg>Midsight stopped this address</p>
+        <h3 id="alert-title">${esc(v.title)}</h3>
+        <p class="alert-detail" id="alert-detail">${esc(v.detail)}</p>
+      </div>
+    </header>
+    <section class="compare">
+      <div class="compare-row bad"><div class="compare-label"><span>${v.top}</span>${await fpHTML(v.addr)}</div>${addrHTML(v.addr, v.similar, 'l')}</div>
+      ${v.similar ? `<div class="compare-row good"><div class="compare-label"><span>${esc(v.similarName)}</span>${await fpHTML(v.similar)}</div>${addrHTML(v.similar, v.addr, 'l', true)}</div>
+      <p class="compare-hint">The ends match. The middles don't, and neither do the fingerprints.</p>` : ''}
+    </section>
+    <ul class="evidence">${v.evidence.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+    <footer class="alert-foot">${solscan(v.addr, 'View on Solscan')}<button class="btn-danger" type="button" data-dismiss>I won't paste it</button></footer>
+  </div>`;
+}
+
+// ---------- the panel and the warning window ----------
+const desk = $('#desk');
+const panelBody = $('#panel-body');
+const layer = $('#alert-layer');
+const checks = [];
+let trigger = null;
+
+const ago = at => { const s = (Date.now() - at) / 1000; return s < 45 ? 'just now' : `${Math.max(1, Math.round(s / 60))} min ago`; };
+
+async function renderPanel() {
+  if (!checks.length) {
+    panelBody.innerHTML = `<div class="panel-empty"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><h4>Copy a Solana address anywhere</h4><p>Midsight checks it as you copy, against your wallets, your address book and your wallet's history.</p></div>`;
+    return;
+  }
+  const [latest, ...rest] = checks;
+  const earlier = await Promise.all(rest.slice(0, 5).map(async c => `<div class="recent-row">${levelIcon(c.v.level)}
+    <span class="recent-main"><span class="recent-title">${esc(c.v.title)}</span>${addrHTML(c.v.addr, null, 's')}</span>
+    <span class="recent-side">${await fpHTML(c.v.addr)}<time>${ago(c.at)}</time></span></div>`));
+  panelBody.innerHTML = await cardHTML(latest.v) + (earlier.length ? `<section class="recent"><h4>Earlier</h4>${earlier.join('')}</section>` : '');
+  panelBody.scrollTop = 0;
+}
+
+async function check(kind) {
+  const v = judge(kind);
+  checks.unshift({ v, at: Date.now() });
+  desk.classList.toggle('desk-red', v.level === 'block');
+  await renderPanel();
+  if (v.level === 'block') await openAlert(v);
+  else closeAlert(false);
+}
+
+async function openAlert(v) {
+  layer.innerHTML = await alertHTML(v);
+  layer.hidden = false;
+  layer.querySelector('[data-dismiss]').focus({ preventScroll: true });
+  const r = layer.firstElementChild.getBoundingClientRect();
+  if (getComputedStyle(layer).position !== 'fixed' && (r.top < 70 || r.top > innerHeight - 160)) {
+    desk.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+}
+function closeAlert(refocus = true) {
+  if (layer.hidden) return;
+  layer.hidden = true;
+  layer.innerHTML = '';
+  if (refocus) trigger?.focus({ preventScroll: true });
+}
+layer.addEventListener('click', e => { if (e.target === layer || e.target.closest('[data-dismiss]')) closeAlert(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeAlert(); });
+
 function flash(btn) {
   const label = btn.querySelector('span');
   const old = label.textContent;
   btn.classList.add('done'); label.textContent = 'Copied';
   setTimeout(() => { btn.classList.remove('done'); label.textContent = old; }, 1300);
 }
-function bringIntoView() {
-  const r = mid.getBoundingClientRect();
-  if (r.top > innerHeight - 120 || r.bottom < 80) mid.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+function panelIntoView() {
+  const r = $('#panel').getBoundingClientRect();
+  if (r.top > innerHeight - 140 || r.bottom < 90) $('#panel').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
 
 desk.addEventListener('click', async ev => {
   const btn = ev.target.closest('button.copy');
   if (!btn) return;
+  trigger = btn;
   flash(btn);
-  const rowEl = btn.closest('.act');
-  rememberActive(rowEl);
-  const r = rowEl ? rows[+btn.dataset.row] : null;
-  let kind, focus;
-  if (btn.dataset.copy === 'self') kind = 'self';
-  else if (btn.dataset.copy === 'token') kind = 'token';
-  else if (r.copy === FAKE) { kind = 'fake'; focus = r.focus; }
-  else if (r.copy === REAL) kind = 'real';
-  else kind = 'duster';
-
-  if (kind === 'real' && $('#clipper').checked) {
-    await show('real');
-    bringIntoView();
-    setTimeout(() => show('clipper'), 450);
+  for (const r of desk.querySelectorAll('.act.active')) r.classList.remove('active');
+  btn.closest('.act')?.classList.add('active');
+  const row = btn.dataset.copy === 'row' ? rows[+btn.dataset.row] : null;
+  const kind = btn.dataset.copy === 'self' ? 'self' : btn.dataset.copy === 'token' ? 'token'
+    : row.cp === FAKE ? 'fake' : row.cp === REAL ? 'real' : 'duster';
+  const clipper = $('#clipper');
+  if (kind === 'real' && clipper.checked) {
+    clipper.checked = false;
+    await check('real');
+    setTimeout(() => check('clipper'), 600);
     return;
   }
-  await show(kind, focus);
-  bringIntoView();
+  await check(kind);
+  if (judge(kind).level !== 'block') panelIntoView();
 });
-
-// ---------- case A: the Gate.io timeline and alignment ----------
-function renderGate() {
-  const TA = A.transfers;
-  const gateReal = TA.find(t => t.dir === 'out').cp;
-  const lookalikes = [];
-  for (const t of TA) if (t.dir === 'in' && t.cp !== gateReal && t.cp.slice(-4) === gateReal.slice(-4) && !lookalikes.includes(t.cp)) lookalikes.push(t.cp);
-  const idx = a => lookalikes.indexOf(a) + 1;
-  const firstPay = TA.find(t => t.cp === gateReal);
-  const outs = TA.filter(t => t.dir === 'out' && t.cp !== gateReal);
-  const lossT = outs[outs.length - 1];
-  const tail = TA.filter(t => secs(t.t) <= secs(lossT.t));
-  $('#gate-short').textContent = short(A.wallet, 4, 4);
-
-  // SVG timeline
-  const t0 = secs(firstPay.t) - 12, t1 = secs(lossT.t) + 16;
-  const X0 = 110, X1 = 1180, AX = 170;
-  const x = t => X0 + (secs(t) - t0) / (t1 - t0) * (X1 - X0);
-  let g = '';
-  for (let s = Math.ceil(t0 / 30) * 30; s <= t1; s += 30) {
-    const xx = X0 + (s - t0) / (t1 - t0) * (X1 - X0);
-    const label = new Date(s * 1000).toISOString().slice(11, 19);
-    g += `<line class="tl-grid" x1="${xx}" x2="${xx}" y1="40" y2="300"/><text class="tl-time" x="${xx}" y="326" text-anchor="middle">${label}</text>`;
-  }
-  g += `<line class="tl-axis" x1="${X0 - 10}" x2="${X1}" y1="${AX}" y2="${AX}"/>`;
-  g += `<text class="tl-lane" x="0" y="${AX - 10}">You sent</text><text class="tl-lane" x="0" y="${AX + 22}">You received</text>`;
-  g += `<text class="tl-sub" x="0" y="${AX + 60}">Circles: which</text><text class="tl-sub" x="0" y="${AX + 76}">lookalike sent dust</text>`;
-  const labelled = new Set();
-  for (const t of tail) {
-    const xx = x(t.t);
-    if (t.dir === 'out') {
-      const isReal = t.cp === gateReal, isLoss = t === lossT;
-      const h = isLoss ? 128 : 74;
-      const cls = isReal ? 'tl-green' : 'tl-red';
-      g += `<line class="tl-stem ${cls}" x1="${xx}" x2="${xx}" y1="${AX}" y2="${AX - h}"/><circle class="${cls}" cx="${xx}" cy="${AX - h}" r="${isLoss ? 7 : 5}"/>`;
-      const text = isReal ? `You pay Gate.io ${fmtAmount(t.amount)} ${t.symbol}` : isLoss ? `${fmtAmount(t.amount)} ${t.symbol}` : `${fmtAmount(t.amount)} ${t.symbol} test`;
-      const sub = isReal ? hms(t.t) : `to lookalike ${idx(t.cp)}, ${hms(t.t)}`;
-      const anchor = isLoss ? 'end' : 'start';
-      const dx = isLoss ? -14 : 12;
-      g += `<text class="tl-label ${isReal ? '' : 'tl-red-text'}" x="${xx + dx}" y="${AX - h + 4}" text-anchor="${anchor}" ${isLoss ? 'style="font-size:18px;font-weight:750"' : ''}>${text}</text><text class="tl-sub" x="${xx + dx}" y="${AX - h + 22}" text-anchor="${anchor}">${sub}</text>`;
-    } else {
-      const n = idx(t.cp);
-      const cls = n ? 'tl-red' : 'tl-grey';
-      const depth = n ? [0, 40, 92, 40][n] : 22;
-      g += `<line class="tl-stem ${cls}" x1="${xx}" x2="${xx}" y1="${AX}" y2="${AX + depth}"/>`;
-      if (n) {
-        g += `<circle class="tl-red" cx="${xx}" cy="${AX + depth + 9}" r="9"/><text x="${xx}" y="${AX + depth + 13}" text-anchor="middle" style="font:700 11px var(--sans);fill:#fff">${n}</text>`;
-        if (!labelled.has(n)) {
-          labelled.add(n);
-          const dt = secs(t.t) - secs(firstPay.t);
-          g += `<text class="tl-sub" x="${xx}" y="${AX + depth + 36}" text-anchor="middle">+${dt} s</text>`;
-        }
-      }
-    }
-  }
-  $('#timeline').innerHTML = `<svg viewBox="0 0 1200 336">${g}</svg><ol class="tl-list">${tail.filter(t => t.dir === 'out' || idx(t.cp)).map(t => {
-    const n = idx(t.cp);
-    const isReal = t.cp === gateReal;
-    const what = t.dir === 'out'
-      ? (isReal ? `You pay your Gate.io deposit address ${fmtAmount(t.amount)} ${t.symbol}` : `You send ${fmtAmount(t.amount)} ${t.symbol} to lookalike ${n}`)
-      : `Lookalike ${n} sends ${t.amount} ${t.symbol} of dust`;
-    return `<li><time>${hms(t.t)}</time><span class="pip ${isReal ? 'pip-green' : 'pip-red'}"></span><span>${what}</span></li>`;
-  }).join('')}</ol>`;
-
-  // Alignment
-  const paidTo = a => outs.filter(t => t.cp === a);
-  const firstIn = a => TA.find(t => t.cp === a && t.dir === 'in');
-  const rowHTML = (addr, who, sub, cls, shortSame) => {
-    const { p, s } = addr === gateReal ? { p: 44, s: 0 } : endMatch(addr, gateReal);
-    // <wbr> after character 22: every row breaks at the same place when the column is too narrow for one line
-    const chars = [...addr].map((c, i) => ((i < p || i >= addr.length - s) ? `<span class="m">${c}</span>` : `<span class="d">${c}</span>`) + (i === 21 ? '<wbr>' : '')).join('');
-    return `<div class="al-row ${cls}"><div class="al-who">${who}<small>${sub}</small></div><div class="al-addr"><span class="al-text">${chars}</span></div><div class="al-short ${shortSame ? 'same' : ''}">${short(addr, 4, 4)}</div></div>`;
-  };
-  const sameShort = a => short(a, 4, 4) === short(gateReal, 4, 4);
-  let html = `<div class="al-row al-head"><div></div><div>Full address. Bold characters match the Gate.io address.</div><div style="text-align:right">Shown as</div></div>`;
-  html += rowHTML(gateReal, 'Gate.io deposit', `You paid ${fmtAmount(firstPay.amount)} ${firstPay.symbol} at ${hms(firstPay.t)}`, 'real', false);
-  for (const a of lookalikes) {
-    const { p, s } = endMatch(a, gateReal);
-    const paidRows = paidTo(a);
-    const sub = paidRows.length
-      ? `You sent it ${paidRows.map(t => `${fmtAmount(t.amount)} ${t.symbol}`).join(' and ')}`
-      : `Dust at ${hms(firstIn(a).t)}. First ${p}, last ${s} match`;
-    html += rowHTML(a, `Lookalike ${idx(a)}`, sub, paidRows.length ? 'paid' : '', sameShort(a));
-  }
-  $('#align').innerHTML = html;
-  const paidLook = lookalikes.find(a => paidTo(a).length);
-  $('#diff-count').textContent = [...paidLook].filter((c, i) => c !== gateReal[i]).length;
-}
 
 // ---------- API status ----------
 async function apiStatus() {
@@ -479,7 +425,6 @@ async function apiStatus() {
 }
 
 renderActivity();
-show('idle');
-renderGate();
+renderPanel();
 buildEye();
 apiStatus();
