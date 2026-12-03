@@ -13,7 +13,9 @@ export default defineConfig({
   buildCommand: "bun run build:web",
   frontendDist: "dist",
   bindings: "src/mygo.ts",
-  out: "build",
+  // ".noindex" keeps Spotlight and Launchpad from listing the built app
+  // next to the installed one.
+  out: "build.noindex",
   // Release builds: signed with the Developer ID in this Mac's keychain
   // (hardened runtime, secure timestamp), then the app and the disk image
   // are notarized and stapled with the notarytool profile "midsight", which
