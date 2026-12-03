@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "mygo-runtime": "0.11.1"
+    "mygo-runtime": "0.11.1",
+    "preact": "11.2.0"
   },
   "devDependencies": {
     "mygo-cli": "0.11.1",

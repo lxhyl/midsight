@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  // Preact's JSX runtime.
+  oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   server: {
     // The app loads this address during `mygo dev` (devUrl in mygo.json).
     port: 5173,

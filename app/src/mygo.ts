@@ -4,43 +4,271 @@ import { bind, event } from "mygo-runtime";
 
 // ---- Types ----
 
-/** Check is one copied address and what Midsight concluded. */
-export interface Check {
+/** Attempt is a poisoning attempt found in a wallet's history. */
+export interface Attempt {
   address: string;
   short: string;
-  level: Level;
+  rule: string;
   title: string;
-  detail: string;
-  /** the address it imitates */
   similar?: string;
-  /** the name of the known address */
-  label?: string;
+  similarName?: string;
   at: string;
 }
 
-/** Level is a check's verdict. */
-export type Level = "ok" | "info" | "block";
+/** Check is one copied (or typed) address and what Midsight says about it. */
+export interface Check {
+  id: string;
+  address: string;
+  short: string;
+  fingerprint: string;
+  /** Verdict is the rules' answer. */
+  verdict: Verdict;
+  /** SimilarShort and SimilarFingerprint describe Verdict.Similar. */
+  similarShort?: string;
+  similarFingerprint?: string;
+  /** Kind is the account type from the profile, when there is one. */
+  kind?: string;
+  token?: TokenCard;
+  /** Pending is true while the profile is being fetched. */
+  pending: boolean;
+  /** Offline is true when the Worker could not be reached. */
+  offline: boolean;
+  /** Manual is true for an address typed into the app, not copied. */
+  manual: boolean;
+  /** Saved is true when the address is in the address book. */
+  saved: boolean;
+  at: string;
+}
+
+/** CheckRecordView is a saved check as pages show it. */
+export interface CheckRecordView {
+  address: string;
+  level: string;
+  title: string;
+  at: string;
+  short: string;
+  fingerprint: string;
+}
+
+/** ContactView is a contact as pages show it. */
+export interface ContactView {
+  address: string;
+  name: string;
+  /**
+   * Source is how it got here: manual, history (imported from the scan)
+   * or check (saved after a check).
+   */
+  source: string;
+  note?: string;
+  addedAt: string;
+  lastUsed?: string;
+  short: string;
+  fingerprint: string;
+}
+
+/**
+ * Level is how a verdict is shown: ok quietly, warn as a notification,
+ * block as the warning window above everything.
+ */
+export type Level = "ok" | "warn" | "block";
+
+/** NewContact is an address to import, with its name. */
+export interface NewContact {
+  address: string;
+  name: string;
+}
+
+/**
+ * Scan is what the wallets' histories show: who was paid, and who tried
+ * to poison them.
+ */
+export interface Scan {
+  loading: boolean;
+  ready: boolean;
+  error?: string;
+  transfers: number;
+  paid: Suggestion[];
+  attempts: Attempt[];
+  dustSenders: number;
+}
+
+/** State is what every page needs. */
+export interface State {
+  setupDone: boolean;
+  paused: boolean;
+  quietOk: boolean;
+  launchAtLogin: boolean;
+  wallets: WalletView[];
+  contacts: ContactView[];
+  platform: string;
+  api: string;
+  version: string;
+}
+
+/** Suggestion is an address the user paid, offered for the address book. */
+export interface Suggestion {
+  address: string;
+  short: string;
+  fingerprint: string;
+  payments: number;
+  usd: number;
+  lastAt: string;
+  saved: boolean;
+}
+
+/** syncState is how a wallet's history fetch is going. */
+export interface SyncState {
+  loading: boolean;
+  error?: string;
+  updatedAt?: string;
+}
+
+/** TokenCard is the token quick-check card. */
+export interface TokenCard {
+  mint: string;
+  listed: boolean;
+  name: string | null;
+  symbol: string | null;
+  coingeckoId: string | null;
+  priceUsd: number | null;
+  fdvUsd: number | null;
+  marketCapUsd: number | null;
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+  gtScore: number | null;
+  gtVerified: boolean | null;
+  holders: TokenHolders | null;
+  honeypot: string;
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  permanentDelegate: string | null;
+  tokenProgram: string | null;
+  extensions: string[];
+  pools: TokenPool[];
+  links: number;
+}
+
+/** TokenHolders is how a token's supply is spread. */
+export interface TokenHolders {
+  count: number | null;
+  top10Pct: number | null;
+}
+
+/** TokenPool is one of a token's top pools. */
+export interface TokenPool {
+  name: string;
+  dex: string | null;
+  createdAt: string | null;
+  reserveUsd: number | null;
+}
+
+/** Verdict is what Midsight says. */
+export interface Verdict {
+  level: Level;
+  rule: string;
+  title: string;
+  /** Detail is one or two sentences under the title. */
+  detail: string;
+  /** Evidence lists the facts behind the verdict. */
+  evidence?: string[];
+  /** Name is the known name of the address, for R1 and R2. */
+  name?: string;
+  /** Similar is the address this one imitates, and its name. */
+  similar?: string;
+  similarName?: string;
+  /** Final is false while a profile could still change the verdict. */
+  final: boolean;
+}
+
+/** WalletView is one of the user's wallets as pages show it. */
+export interface WalletView {
+  address: string;
+  short: string;
+  name: string;
+  fingerprint: string;
+  sync: SyncState;
+  transfers: number;
+  counterparties: number;
+}
 
 // ---- Services ----
 
 /** Midsight is the service the pages call. */
 export const Midsight = {
+  /** AddWallet adds one of the user's wallets and fetches its history. */
+  addWallet: bind<[string, string], WalletView>("Midsight.AddWallet", (address: string, name: string) => [address, name]),
+  /** Alert returns the check the warning window shows. */
+  alert: bind<[], Check>("Midsight.Alert", () => []),
+  /**
+   * Check checks an address the user typed or pasted into the app, and
+   * returns the final verdict.
+   */
+  check: bind<[string], Check>("Midsight.Check", (address: string) => [address]),
+  /** ClearHistory forgets the saved checks. */
+  clearHistory: bind<[], void>("Midsight.ClearHistory", () => []),
+  /** ClosePanel closes the menu bar panel. */
+  closePanel: bind<[], void>("Midsight.ClosePanel", () => []),
   /** DismissAlert closes the warning window. */
   dismissAlert: bind<[], void>("Midsight.DismissAlert", () => []),
-  /** Latest returns the newest check, or an empty one. */
-  latest: bind<[], Check>("Midsight.Latest", () => []),
-  /** Paused reports whether watching is paused. */
-  paused: bind<[], boolean>("Midsight.Paused", () => []),
-  /** Recent returns the latest checks, newest first. */
+  /**
+   * EraseAll forgets every wallet, contact, check and history, and starts
+   * setup again.
+   */
+  eraseAll: bind<[], void>("Midsight.EraseAll", () => []),
+  /** FinishSetup ends first-run setup. */
+  finishSetup: bind<[], void>("Midsight.FinishSetup", () => []),
+  /** History returns the saved checks, newest first. */
+  history: bind<[], CheckRecordView[]>("Midsight.History", () => []),
+  /** ImportContacts saves addresses found in the wallets' histories. */
+  importContacts: bind<[NewContact[]], void>("Midsight.ImportContacts", (list: NewContact[]) => [list]),
+  /**
+   * Open shows the main window at a view: check, contacts, wallets,
+   * history, settings or setup.
+   */
+  open: bind<[string], void>("Midsight.Open", (view: string) => [view]),
+  /** OpenExplorer shows an address on Solscan, in the browser. */
+  openExplorer: bind<[string], void>("Midsight.OpenExplorer", (address: string) => [address]),
+  /** OpenLink opens one of Midsight's own pages in the browser. */
+  openLink: bind<[string], void>("Midsight.OpenLink", (which: string) => [which]),
+  /** Ping reports whether Midsight's server answers. */
+  ping: bind<[], boolean>("Midsight.Ping", () => []),
+  /** Recent returns this session's checks, newest first. */
   recent: bind<[], Check[]>("Midsight.Recent", () => []),
+  /** Refresh fetches the wallets' histories again. */
+  refresh: bind<[], void>("Midsight.Refresh", () => []),
+  /** RemoveContact removes an address from the address book. */
+  removeContact: bind<[string], void>("Midsight.RemoveContact", (address: string) => [address]),
+  /** RemoveWallet removes a wallet; one must remain. */
+  removeWallet: bind<[string], void>("Midsight.RemoveWallet", (address: string) => [address]),
+  /** RenameWallet renames a wallet. */
+  renameWallet: bind<[string, string], void>("Midsight.RenameWallet", (address: string, name: string) => [address, name]),
+  /** SaveContact adds an address to the address book, or renames it. */
+  saveContact: bind<[string, string, string], ContactView>("Midsight.SaveContact", (address: string, name: string, source: string) => [address, name, source]),
+  /** Scan returns what the wallets' histories show. */
+  scan: bind<[], Scan>("Midsight.Scan", () => []),
+  /** SetLaunchAtLogin opens Midsight when the user logs in, or stops it. */
+  setLaunchAtLogin: bind<[boolean], void>("Midsight.SetLaunchAtLogin", (on: boolean) => [on]),
   /** SetPaused stops or resumes watching the clipboard. */
   setPaused: bind<[boolean], void>("Midsight.SetPaused", (p: boolean) => [p]),
+  /** SetQuietOK turns notifications for known addresses off or on. */
+  setQuietOK: bind<[boolean], void>("Midsight.SetQuietOK", (q: boolean) => [q]),
+  /** State returns the current state. */
+  state: bind<[], State>("Midsight.State", () => []),
+  /**
+   * TestNotification shows a sample notification. The first one asks the
+   * user for permission on macOS.
+   */
+  testNotification: bind<[], void>("Midsight.TestNotification", () => []),
 } as const;
 
 // ---- Events ----
 
 /** Events sent by the Go side. Subscribe with `events.name.on(listener)`. */
 export const events = {
-  /** Checked tells open pages about each new check. */
+  /** Checked tells pages about a new check, or a better verdict for one. */
   checked: event<Check>("checked"),
+  /** Changed tells pages that wallets, contacts, histories or settings changed. */
+  changed: event<number>("changed"),
+  /** Navigate tells the main window which view to show. */
+  navigate: event<string>("navigate"),
 } as const;
