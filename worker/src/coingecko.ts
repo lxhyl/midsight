@@ -1,5 +1,6 @@
 // A small client for the CoinGecko Pro API endpoints Midsight uses.
 import type { Prices, RawTransfer } from "./history";
+import type { RawInfoResponse, RawTokenResponse } from "./token";
 
 export class CoinGeckoError extends Error {
   constructor(
@@ -26,16 +27,49 @@ export class CoinGecko {
     const url = new URL(this.base + path);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     this.calls++;
-    const res = await fetch(url, {
-      headers: { accept: "application/json", "x-cg-pro-api-key": this.key },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: { accept: "application/json", "x-cg-pro-api-key": this.key },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      // Network failure or timeout: status 0. The path names the endpoint only.
+      throw new CoinGeckoError(0, path.replace(/\/(wallets|tokens|pools|token_price)\/[^/]+/, "/$1/:a"));
+    }
     if (!res.ok) {
       await res.body?.cancel();
-      // The path names the endpoint without the wallet address.
-      throw new CoinGeckoError(res.status, path.replace(/\/wallets\/[^/]+/, "/wallets/:w"));
+      // The path names the endpoint without the address it was asked about.
+      throw new CoinGeckoError(res.status, path.replace(/\/(wallets|tokens|pools|token_price)\/[^/]+/, "/$1/:a"));
     }
     return res.json<T>();
+  }
+
+  /** Like get, but a 404 (CoinGecko does not know the address) is null. */
+  async getOrNull<T>(path: string, params: Record<string, string> = {}): Promise<T | null> {
+    try {
+      return await this.get<T>(path, params);
+    } catch (err) {
+      if (err instanceof CoinGeckoError && err.status === 404) return null;
+      throw err;
+    }
+  }
+
+  /** A token's market data, with its top pools included. */
+  token(mint: string): Promise<RawTokenResponse | null> {
+    return this.getOrNull(`/onchain/networks/solana/tokens/${mint}`, { include: "top_pools" });
+  }
+
+  /** A token's info: holders, authorities, GeckoTerminal score, links. */
+  tokenInfo(mint: string): Promise<RawInfoResponse | null> {
+    return this.getOrNull(`/onchain/networks/solana/tokens/${mint}/info`);
+  }
+
+  /** A liquidity pool, or null if the address is not one CoinGecko knows. */
+  pool(address: string): Promise<{
+    data: { attributes: Record<string, unknown>; relationships?: { dex?: { data?: { id?: string } } } };
+  } | null> {
+    return this.getOrNull(`/onchain/networks/solana/pools/${address}`);
   }
 
   /** Transfers of a wallet between from and to (at most 30 days apart). */

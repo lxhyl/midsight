@@ -1,0 +1,31 @@
+{
+ "data": {
+  "attributes": {
+   "name": "dogwifhat",
+   "symbol": "$WIF",
+   "coingecko_coin_id": "dogwifcoin",
+   "websites": [
+    "https://dogwifcoin.org",
+    "https://dogwifhat.us"
+   ],
+   "discord_url": null,
+   "telegram_handle": "dogwifcoin",
+   "twitter_handle": "dogwifcoin",
+   "gt_score": 83.53648989272257,
+   "gt_verified": true,
+   "holders": {
+    "count": 264869,
+    "distribution_percentage": {
+     "top_10": "45.4088",
+     "11_20": "10.8843",
+     "21_40": "13.7034",
+     "rest": "30.0035"
+    },
+    "last_updated": "2026-12-02T08:56:50Z"
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown"
+  }
+ }
+}

@@ -20,7 +20,10 @@
   },
   "vars": {
     "COINGECKO_BASE": "https://pro-api.coingecko.com/api/v3",
-    "SOLANA_RPC_URL": "https://api.mainnet-beta.solana.com"
+    // Solana's own public RPC refuses Cloudflare ("Your IP or provider is
+    // blocked"). PublicNode's is free and keyless; it keeps current state
+    // but only a day or two of history, so history comes from CoinGecko.
+    "SOLANA_RPC_URL": "https://solana-rpc.publicnode.com"
   },
   // Per client IP: 30 requests a minute.
   "ratelimits": [

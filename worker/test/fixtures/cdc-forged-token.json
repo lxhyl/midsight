@@ -1,0 +1,47 @@
+{
+ "data": {
+  "parsed": {
+   "info": {
+    "decimals": 9,
+    "extensions": [
+     {
+      "extension": "permanentDelegate",
+      "state": {
+       "delegate": "5CQhvGkXbP7ZuhPjtVQ2odWLskX31W3NZStVJg8qwWfj"
+      }
+     },
+     {
+      "extension": "metadataPointer",
+      "state": {
+       "authority": "5CQhvGkXbP7ZuhPjtVQ2odWLskX31W3NZStVJg8qwWfj",
+       "metadataAddress": "GiWY9kCgpiB25Lisu3vdxYMg2BfJPD1jjyjmfHtNG538"
+      }
+     },
+     {
+      "extension": "tokenMetadata",
+      "state": {
+       "additionalMetadata": [],
+       "mint": "GiWY9kCgpiB25Lisu3vdxYMg2BfJPD1jjyjmfHtNG538",
+       "name": "CoinEx SOL",
+       "symbol": "S\u0555\u053c",
+       "updateAuthority": "5CQhvGkXbP7ZuhPjtVQ2odWLskX31W3NZStVJg8qwWfj",
+       "uri": ""
+      }
+     }
+    ],
+    "freezeAuthority": null,
+    "isInitialized": true,
+    "mintAuthority": "5CQhvGkXbP7ZuhPjtVQ2odWLskX31W3NZStVJg8qwWfj",
+    "supply": "18446744073709551615"
+   },
+   "type": "mint"
+  },
+  "program": "spl-token-2022",
+  "space": 436
+ },
+ "executable": false,
+ "lamports": 3925440,
+ "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+ "rentEpoch": 18446744073709551615,
+ "space": 436
+}
