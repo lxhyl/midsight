@@ -4,8 +4,6 @@ const $ = (s, el = document) => el.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const API_BASE = 'https://api.midsight.app';
-
 // ---------- the two addresses everything is built around ----------
 const B = DATA.cases.cryptocom;
 const TOKEN = DATA.chain.fake_token;
@@ -206,7 +204,6 @@ const ICON_IN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
 
 function renderActivity() {
   $('#wallet-addr').textContent = short(SELF, 4, 4);
-  $('#victim-short').textContent = short(SELF, 4, 4);
   const fakeRows = rows.filter(r => r.lines.some(l => l[1] === TOKEN.symbol)).length;
   $('#hidden-count').textContent = `${fakeRows} of the "SOL" amounts above are a fake token. ${hiddenCount} spam transfers are hidden. Times are UTC.`;
   $('#activity').innerHTML = rows.map((r, i) => {
@@ -413,18 +410,6 @@ desk.addEventListener('click', async ev => {
   if (judge(kind).level !== 'block') panelIntoView();
 });
 
-// ---------- API status ----------
-async function apiStatus() {
-  const el = $('#api-status');
-  const set = (pip, text) => { el.innerHTML = `<span class="pip pip-${pip}"></span>Midsight API: ${text}`; };
-  try {
-    const res = await fetch(API_BASE + '/v1/health', { signal: AbortSignal.timeout(5000) });
-    const body = res.ok ? await res.json() : null;
-    body?.ok ? set('green', 'online') : set('red', 'not responding');
-  } catch { set('red', 'not responding'); }
-}
-
 renderActivity();
 renderPanel();
 buildEye();
-apiStatus();

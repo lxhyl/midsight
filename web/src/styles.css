@@ -80,7 +80,6 @@ img { display: block; max-width: 100%; height: auto; }
 .pip { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .pip-green { background: var(--green); }
 .pip-red { background: var(--red); }
-.pip-grey { background: #b9bbc0; }
 
 /* ---------- buttons (the app's .btn, at web sizes) ---------- */
 .btn {
@@ -416,7 +415,6 @@ img { display: block; max-width: 100%; height: auto; }
 .foot-in { display: flex; justify-content: space-between; align-items: center; gap: 20px 40px; flex-wrap: wrap; }
 .foot-brand { display: flex; align-items: center; gap: 14px; }
 .foot-links { display: flex; gap: 24px; flex-wrap: wrap; }
-.api { display: inline-flex; align-items: center; gap: 8px; }
 
 /* ---------- narrower screens ---------- */
 @media (max-width: 1020px) {
