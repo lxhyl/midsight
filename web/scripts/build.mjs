@@ -1,12 +1,25 @@
 // Copies src/ to dist/ and renders the two images the page links to (og.png, apple-touch-icon.png).
 // The images are build output, so they stay out of git. Run from web/: npm run build
-import { cpSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { cpSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const src = root + 'src/', dist = root + 'dist/';
 rmSync(dist, { recursive: true, force: true });
 cpSync(src, dist, { recursive: true, filter: p => !p.endsWith('og.html') });
+
+// Version the CSS, JS and data URLs by content, so a new deploy is never hidden behind a browser cache.
+const v = f => createHash('sha256').update(readFileSync(dist + f)).digest('hex').slice(0, 10);
+const rewrite = (file, pairs) => {
+  let text = readFileSync(dist + file, 'utf8');
+  for (const [from, to] of pairs) { if (!text.includes(from)) throw new Error(`${file}: ${from} not found`); text = text.replaceAll(from, to); }
+  writeFileSync(dist + file, text);
+};
+rewrite('app.js', [["'./data/cases.js'", `'./data/cases.js?v=${v('data/cases.js')}'`]]);
+const assets = [['/styles.css"', `/styles.css?v=${v('styles.css')}"`], ['/app.js"', `/app.js?v=${v('app.js')}"`]];
+rewrite('index.html', assets);
+rewrite('404.html', [assets[0]]);
 
 const chrome = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if (!existsSync(chrome)) { console.warn('Chrome not found, skipping og.png and apple-touch-icon.png. Set CHROME_PATH.'); process.exit(0); }
