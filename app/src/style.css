@@ -198,6 +198,23 @@ input {
   white-space: nowrap;
   flex: none;
 }
+/* Segoe UI Emoji draws small: one size up on Windows. */
+:root[data-os="windows"] .fp {
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+:root[data-os="windows"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+:root[data-os="windows"] ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent) padding-box;
+}
+:root[data-os="windows"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
 
 .tag {
   display: inline-flex;
