@@ -18,6 +18,8 @@ const rewrite = (file, pairs) => {
 };
 rewrite('app.js', [["'./data/cases.js'", `'./data/cases.js?v=${v('data/cases.js')}'`]]);
 const assets = [['/styles.css"', `/styles.css?v=${v('styles.css')}"`], ['/app.js"', `/app.js?v=${v('app.js')}"`]];
+// Download links are filled in when a release is published; never ship the placeholders.
+if (/__[A-Z]+_URL__/.test(readFileSync(dist + 'index.html', 'utf8'))) throw new Error('index.html still has a download URL placeholder');
 rewrite('index.html', assets);
 rewrite('404.html', [assets[0]]);
 
