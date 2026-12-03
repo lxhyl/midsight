@@ -1,6 +1,6 @@
 // Copies src/ to dist/ and renders the two images the page links to (og.png, apple-touch-icon.png).
 // The images are build output, so they stay out of git. Run from web/: npm run build
-import { cpSync, rmSync, existsSync, readFileSync, writeFileSync, readdirSync, mkdirSync, copyFileSync } from 'node:fs';
+import { cpSync, rmSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -18,31 +18,28 @@ const rewrite = (file, pairs) => {
 };
 rewrite('app.js', [["'./data/cases.js'", `'./data/cases.js?v=${v('data/cases.js')}'`]]);
 const assets = [['/styles.css"', `/styles.css?v=${v('styles.css')}"`], ['/app.js"', `/app.js?v=${v('app.js')}"`]];
-// The installers are served from midsight.app/download/ but never committed. Put the release's .dmg and
-// .exe in web/release/ (ignored by git) with a SHA256SUMS file listing both. The build checks each file
-// against SHA256SUMS, copies it to dist/download/, and points the download buttons at it.
+// The installers sit in src/download/, at the URLs index.html links to, but never in git: put the release's
+// .dmg, .exe and a SHA256SUMS listing both there before building (see README). The build checks that the page
+// links exactly one .dmg and one .exe of the same version, that each is there with the SHA-256 SHA256SUMS
+// gives, and ships nothing else from download/ but SHA256SUMS.
 {
-  const rel = root + 'release/';
-  if (!existsSync(rel + 'SHA256SUMS')) throw new Error('web/release/ needs the .dmg, the .exe and SHA256SUMS (see README)');
-  const files = readdirSync(rel);
-  const pick = re => { const m = files.filter(f => re.test(f)); if (m.length !== 1) throw new Error(`web/release/ needs exactly one file like ${re}, found ${m.length}`); return m[0]; };
-  const mac = pick(/^midsight-\d+\.\d+\.\d+\.dmg$/), win = pick(/^midsight-setup-\d+\.\d+\.\d+-amd64\.exe$/);
-  const version = mac.match(/\d+\.\d+\.\d+/)[0];
-  if (!win.includes(`-${version}-`)) throw new Error(`web/release/: ${mac} and ${win} are different versions`);
-  const sums = Object.fromEntries(readFileSync(rel + 'SHA256SUMS', 'utf8').split('\n')
+  const dl = src + 'download/';
+  if (!existsSync(dl + 'SHA256SUMS')) throw new Error('web/src/download/ needs the .dmg, the .exe and SHA256SUMS (see README)');
+  const sums = Object.fromEntries(readFileSync(dl + 'SHA256SUMS', 'utf8').split('\n')
     .map(l => l.trim().match(/^([0-9a-fA-F]{64})\s+\*?(\S+)$/)).filter(Boolean).map(m => [m[2], m[1].toLowerCase()]));
-  mkdirSync(dist + 'download');
-  const ship = f => {
-    const buf = readFileSync(rel + f), sha = createHash('sha256').update(buf).digest('hex');
+  const linked = [...new Set([...readFileSync(dist + 'index.html', 'utf8').matchAll(/href="\/download\/([^"]+)"/g)].map(m => m[1]))];
+  const mac = linked.filter(f => /^midsight-\d+\.\d+\.\d+\.dmg$/.test(f)), win = linked.filter(f => /^midsight-setup-\d+\.\d+\.\d+-amd64\.exe$/.test(f));
+  if (mac.length !== 1 || win.length !== 1 || linked.length !== 2) throw new Error(`index.html must link one .dmg and one .exe in /download/, found: ${linked.join(' ') || 'none'}`);
+  const version = mac[0].match(/\d+\.\d+\.\d+/)[0];
+  if (!win[0].includes(`-${version}-`)) throw new Error(`index.html links ${mac[0]} and ${win[0]}: different versions`);
+  for (const f of linked) {
+    if (!existsSync(dl + f)) throw new Error(`index.html links /download/${f}, which is not in web/src/download/`);
+    const buf = readFileSync(dl + f), sha = createHash('sha256').update(buf).digest('hex');
     if (sums[f] !== sha) throw new Error(`${f}: SHA-256 is ${sha}, SHA256SUMS says ${sums[f] ?? 'nothing'}`);
-    copyFileSync(rel + f, dist + 'download/' + f);
-    return { url: '/download/' + f, size: (buf.length / 1e6).toFixed(1) + ' MB', sha };
-  };
-  const M = ship(mac), W = ship(win);
-  rewrite('index.html', [['__MAC_URL__', M.url], ['__WIN_URL__', W.url]]);
-  console.log('download', version, mac, M.size, win, W.size);
+    console.log('download', f, (buf.length / 1e6).toFixed(1) + ' MB');
+  }
+  for (const f of readdirSync(dist + 'download')) if (!linked.includes(f) && f !== 'SHA256SUMS') rmSync(dist + 'download/' + f);
 }
-{ const left = readFileSync(dist + 'index.html', 'utf8').match(/__[A-Z0-9_]+__/g); if (left) throw new Error('index.html still has release placeholders: ' + [...new Set(left)].join(' ')); }
 rewrite('index.html', assets);
 rewrite('404.html', [assets[0]]);
 

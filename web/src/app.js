@@ -411,18 +411,25 @@ desk.addEventListener('click', async ev => {
 });
 
 // ---------- "Get Midsight" downloads the installer for this computer ----------
-// On a Mac or a Windows PC the two Get Midsight buttons download straight away; elsewhere
-// (phones, tablets, Linux) they keep pointing at the Get section. iPads report themselves as Macs, hence the touch check.
+// In index.html the two Get Midsight buttons are plain links to the Mac installer, so they download even
+// before this runs. On a Windows PC they get the Windows installer instead; on phones, tablets and Linux,
+// which have nothing to install, they go to the Get section. iPads report themselves as Macs, hence the touch check.
 function getLinks() {
   const ua = navigator.userAgent, platform = navigator.userAgentData?.platform || navigator.platform || '';
-  const os = /Win/i.test(platform) || /Windows NT/.test(ua) ? 'win'
+  const mobile = navigator.userAgentData?.mobile || /iPhone|iPad|iPod|Android|Mobile/.test(ua);
+  const os = mobile ? null : /Win/i.test(platform) || /Windows NT/.test(ua) ? 'win'
     : (/Mac/i.test(platform) || /Macintosh/.test(ua)) && navigator.maxTouchPoints < 2 ? 'mac' : null;
   const file = os && $(`#get a[data-os="${os}"]`);
-  if (!file) return;
   for (const a of document.querySelectorAll('a[data-get]')) {
-    a.href = file.getAttribute('href');
-    a.setAttribute('download', '');
-    a.title = file.textContent.trim();
+    if (file) {
+      a.href = file.getAttribute('href');
+      a.setAttribute('download', '');
+      a.title = file.textContent.trim();
+    } else {
+      a.href = '#get';
+      a.removeAttribute('download');
+      a.removeAttribute('title');
+    }
   }
 }
 
