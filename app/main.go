@@ -166,6 +166,16 @@ func (a *app) openPanel() {
 	})
 }
 
+// showMain brings the main window forward as it is, or opens it.
+func (a *app) showMain() {
+	if a.main != nil {
+		a.main.Show()
+		a.main.Focus()
+		return
+	}
+	a.openMain("check")
+}
+
 // openMain shows the main window at a view.
 func (a *app) openMain(view string) {
 	if a.panel != nil {
@@ -265,8 +275,10 @@ func main() {
 	if testHooks != nil {
 		testHooks(a)
 	}
-	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
-	mygo.App.OnWindowAllClosed(func() {}) // a menu bar app keeps running
+	// Midsight shows in the Dock (and the taskbar while a window is open on
+	// Windows) as well as in the menu bar, and keeps running when its
+	// windows close.
+	mygo.App.OnWindowAllClosed(func() {})
 	mygo.App.WhenReady(func() {
 		dir, err := mygo.App.Path(mygo.PathUserData)
 		if v := os.Getenv("MIDSIGHT_DATA"); v != "" {
@@ -280,6 +292,13 @@ func main() {
 		}
 		a.key = loadKey(dir)
 		a.ready()
+		// A click on the Dock icon, or opening the app again from
+		// Launchpad, brings back the main window when none is showing.
+		mygo.App.OnActivate(func(visible bool) {
+			if !visible {
+				a.showMain()
+			}
+		})
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
