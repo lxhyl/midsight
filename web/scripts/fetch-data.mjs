@@ -46,6 +46,16 @@ for (const [name, c] of Object.entries(CASES)) {
   };
 }
 
+// SOL's USD price around the crypto.com case, to value payments and dust the way the app does.
+{
+  const c = CASES.cryptocom;
+  const q = `/coins/solana/market_chart/range?vs_currency=usd&from=${Date.parse(c.from) / 1000}&to=${Date.parse(c.to) / 1000}`;
+  const { status, body } = await cg(q);
+  if (status !== 200) throw new Error(`SOL price: CoinGecko ${status}`);
+  out.sources.sol_usd = 'GET ' + q.replace(/\?.*/, '') + `?vs_currency=usd&from=${c.from}&to=${c.to}`;
+  out.chain.sol_usd = body.prices.map(([ms, usd]) => ({ t: new Date(ms).toISOString().slice(0, 19) + 'Z', usd: +usd.toFixed(4) }));
+}
+
 // Does CoinGecko know the fake token? (404 = not listed)
 const info = await cg(`/onchain/networks/solana/tokens/${FAKE_MINT}/info`);
 out.chain.fake_token_coingecko_info_status = info.status;
