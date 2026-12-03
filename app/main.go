@@ -270,6 +270,11 @@ func (a *app) ready() {
 }
 
 func main() {
+	// One Midsight at a time: opening it again, from the Start menu or a
+	// shortcut, hands over to the running one, which shows its window.
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
 	a := &app{api: api.New(), sync: syncer{states: map[string]syncState{}, kick: make(chan struct{}, 1)}}
 	mygo.Bind(&Midsight{a: a})
 	if testHooks != nil {
@@ -299,6 +304,7 @@ func main() {
 				a.showMain()
 			}
 		})
+		mygo.App.OnSecondInstance(func([]string, string) { mygo.RunOnMain(a.showMain) })
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
