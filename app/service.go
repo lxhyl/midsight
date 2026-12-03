@@ -70,7 +70,7 @@ func (m *Midsight) State() State {
 		LaunchAtLogin: mygo.App.OpenAtLogin(),
 		Platform:      platform(),
 		API:           a.api.Base,
-		Version:       version,
+		Version:       mygo.App.Version(),
 		Wallets:       []WalletView{},
 		Contacts:      []ContactView{},
 	}

@@ -20,8 +20,6 @@ import (
 	"github.com/WatchPugDao/midsight/app/internal/store"
 )
 
-const version = "0.2.0"
-
 //go:embed resources/tray-template.png
 var trayIcon []byte
 
