@@ -5,7 +5,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Set this to the deployed Worker (e.g. https://api.midsight.app) once it exists.
-const API_BASE = '';
+const API_BASE = 'https://api.midsight.app';
 
 // ---------- the two addresses everything is built around ----------
 const B = DATA.cases.cryptocom;
@@ -466,14 +466,15 @@ function renderGate() {
   $('#diff-count').textContent = [...paidLook].filter((c, i) => c !== gateReal[i]).length;
 }
 
-// ---------- API status (placeholder until the Worker is deployed) ----------
+// ---------- API status ----------
 async function apiStatus() {
-  if (!API_BASE) return;
   const el = $('#api-status');
+  const set = (pip, text) => { el.innerHTML = `<span class="pip pip-${pip}"></span>Midsight API: ${text}`; };
   try {
     const res = await fetch(API_BASE + '/v1/health', { signal: AbortSignal.timeout(5000) });
-    el.innerHTML = res.ok ? '<span class="pip pip-green"></span>Midsight API: online' : '<span class="pip pip-red"></span>Midsight API: not responding';
-  } catch { el.innerHTML = '<span class="pip pip-red"></span>Midsight API: not responding'; }
+    const body = res.ok ? await res.json() : null;
+    body?.ok ? set('green', 'online') : set('red', 'not responding');
+  } catch { set('red', 'not responding'); }
 }
 
 renderActivity();

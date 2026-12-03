@@ -11,6 +11,6 @@ npm run deploy         # build, then wrangler pages deploy
 ```
 
 - Every figure on the page is either Bitquery's (linked on the page) or computed from `src/data/cases.js`, which `scripts/fetch-data.mjs` builds from real CoinGecko and Solana RPC responses. The CoinGecko key is only read from `../.env` by that script; it never reaches `src/` or `dist/`.
-- `API_BASE` at the top of `src/app.js` is empty until `midsight-api` is deployed. Set it, and add the host to `connect-src` in `src/_headers`.
+- `API_BASE` at the top of `src/app.js` is `https://api.midsight.app`. The footer status reads `GET /v1/health`. The API allows CORS only from midsight.app and www, so on `*.pages.dev` previews the status shows "not responding". If the API host changes, update `connect-src` in `src/_headers` too.
 - Images are build output and stay out of git.
 - Fonts: Schibsted Grotesk and Martian Mono, both SIL Open Font License, self-hosted.
