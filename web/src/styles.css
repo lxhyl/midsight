@@ -253,8 +253,8 @@ p { margin: 0; }
 .fp { display: inline-block; margin-left: 6px; font-size: 13px; letter-spacing: 1px; font-family: var(--system); vertical-align: 1px; }
 
 .evidence { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.evidence li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 1.45; padding: 2px 0; border-radius: 8px; transition: background .3s; }
-.evidence li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin: 7px 0 0 4px; }
+.evidence li { position: relative; font-size: 14px; line-height: 1.45; padding: 2px 0 2px 26px; border-radius: 8px; transition: background .3s; }
+.evidence li::before { content: ""; position: absolute; left: 4px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
 .evidence li.ok::before { background: var(--green); }
 .evidence li.na::before { background: #b9bbc0; }
 .evidence li.hl { background: #fff3c4; box-shadow: 0 0 0 6px #fff3c4; }
@@ -296,7 +296,11 @@ p { margin: 0; }
 .al-row:first-child { border-top: 0; }
 .al-who { font-size: 15px; font-weight: 650; line-height: 1.3; }
 .al-who small { display: block; font-weight: 400; color: var(--graphite); font-size: 13px; }
-.al-addr { font-family: var(--mono); font-stretch: 87.5%; font-size: clamp(12px, 1.55vw, 22px); letter-spacing: 0; white-space: nowrap; overflow: hidden; }
+/* Sized by the column, not the viewport: 44 characters are about 28.6em wide, so 3.45cqi always fits one line.
+   Below 360px the address breaks after character 22 and runs on two lines. */
+.al-addr { container-type: inline-size; font-family: var(--mono); font-stretch: 87.5%; letter-spacing: 0; overflow: hidden; }
+.al-text { display: block; font-size: min(22px, 3.45cqi); white-space: nowrap; }
+@container (max-width: 360px) { .al-text { font-size: min(17px, 6.9cqi); line-height: 1.35; white-space: normal; } }
 .al-addr .m { color: var(--ink); font-weight: 650; }
 .al-addr .d { color: #b3b5ba; }
 .al-row.real .al-addr span { color: var(--ink); }
@@ -318,8 +322,8 @@ p { margin: 0; }
 .stat h3 { font-size: 21px; line-height: 1.25; letter-spacing: -.01em; font-weight: 700; margin-bottom: 26px; max-width: 22em; }
 .stat-cap { font-size: 15px; color: #4a4a4f; margin-top: 22px; max-width: 34em; }
 .stat-scale { grid-column: span 12; background: var(--ink); color: #fff; }
-.stat-big { font-size: clamp(26px, 3.2vw, 42px); line-height: 1.12; letter-spacing: -.02em; font-weight: 700; max-width: 26em; }
-.stat-big .num { display: block; font-size: clamp(64px, 11vw, 156px); line-height: .95; letter-spacing: -.05em; font-weight: 800; margin-bottom: 10px; }
+.stat-big { container-type: inline-size; font-size: clamp(26px, 3.2vw, 42px); line-height: 1.12; letter-spacing: -.02em; font-weight: 700; max-width: 26em; }
+.stat-big .num { display: block; font-size: min(clamp(64px, 11vw, 156px), 22.5cqi); line-height: .95; letter-spacing: -.05em; font-weight: 800; margin-bottom: 10px; }
 .stat-sub { margin-top: 20px; color: #c5c6ca; max-width: 40em; }
 .stat-fast { grid-column: span 5; }
 .stat-wait { grid-column: span 7; }
@@ -333,7 +337,9 @@ p { margin: 0; }
 .strip-axis { position: absolute; left: 0; right: 0; top: 30px; height: 2px; background: var(--ink); }
 .strip-zone { position: absolute; top: 18px; height: 26px; background: var(--mist); border-radius: 4px; }
 .strip-zone-red { background: var(--red-wash); }
-.strip-zone span { position: absolute; right: 8px; top: -22px; font-size: 13px; font-weight: 650; color: var(--red-text); white-space: nowrap; }
+.strip-zone span { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 3px); font-size: 13px; line-height: 1.25; font-weight: 650; color: var(--red-text); text-align: right; }
+.stat-wait { container: wait / inline-size; }
+@container wait (max-width: 360px) { .strip { margin-top: 18px; } }
 .strip-mark { position: absolute; top: 23px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid #fff; }
 .mark-green { background: var(--green); }
 .mark-red { background: var(--red); }
@@ -437,7 +443,6 @@ p { margin: 0; }
   .al-row { grid-template-columns: 1fr; gap: 6px; }
   .al-head { display: none; }
   .al-short { text-align: left; }
-  .al-addr { font-size: 2.8vw; }
   .eye-stage { padding: 0 6px; }
   .stat-more { grid-template-columns: 1fr; }
   .flow { grid-template-columns: 1fr; border-top: 0; }

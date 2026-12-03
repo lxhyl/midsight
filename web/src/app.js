@@ -447,8 +447,9 @@ function renderGate() {
   const firstIn = a => TA.find(t => t.cp === a && t.dir === 'in');
   const rowHTML = (addr, who, sub, cls, shortSame) => {
     const { p, s } = addr === gateReal ? { p: 44, s: 0 } : endMatch(addr, gateReal);
-    const chars = [...addr].map((c, i) => (i < p || i >= addr.length - s) ? `<span class="m">${c}</span>` : `<span class="d">${c}</span>`).join('');
-    return `<div class="al-row ${cls}"><div class="al-who">${who}<small>${sub}</small></div><div class="al-addr">${chars}</div><div class="al-short ${shortSame ? 'same' : ''}">${short(addr, 4, 4)}</div></div>`;
+    // <wbr> after character 22: every row breaks at the same place when the column is too narrow for one line
+    const chars = [...addr].map((c, i) => ((i < p || i >= addr.length - s) ? `<span class="m">${c}</span>` : `<span class="d">${c}</span>`) + (i === 21 ? '<wbr>' : '')).join('');
+    return `<div class="al-row ${cls}"><div class="al-who">${who}<small>${sub}</small></div><div class="al-addr"><span class="al-text">${chars}</span></div><div class="al-short ${shortSame ? 'same' : ''}">${short(addr, 4, 4)}</div></div>`;
   };
   const sameShort = a => short(a, 4, 4) === short(gateReal, 4, 4);
   let html = `<div class="al-row al-head"><div></div><div>Full address. Bold characters match the Gate.io address.</div><div style="text-align:right">Shown as</div></div>`;
