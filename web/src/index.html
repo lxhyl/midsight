@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midsight: ends match, middles don't</title>
+<meta name="description" content="Midsight lives in your menu bar and checks every Solana address you copy. It flags lookalike addresses, dust senders, forged history and clipboard hijackers before you paste.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://midsight.app/">
+<meta property="og:title" content="Midsight: ends match, middles don't">
+<meta property="og:description" content="A menu-bar app that checks every Solana address you copy, and tells you when it only looks like one you've paid.">
+<meta property="og:image" content="https://midsight.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/" aria-label="Midsight home">
+      <svg class="brand-mark" viewBox="210 304 604 416" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"><path d="M250 512 L318 512"/><path d="M318 512 C398 512 428 344 512 344 C596 344 626 512 706 512"/><path d="M318 512 C398 512 428 680 512 680 C596 680 626 512 706 512"/><path d="M706 512 L774 512"/></g><circle cx="512" cy="512" r="74" fill="var(--green)"/></svg>
+      Midsight
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#try">Try it</a>
+      <a href="#numbers">The numbers</a>
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+    <a class="btn btn-sm" href="#get">Get Midsight</a>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="wrap hero-copy">
+    <h1>Ends match.<br>Middles don’t.</h1>
+    <div class="hero-side">
+      <p class="lead">Midsight sits in your Mac menu bar or Windows tray and checks every Solana address you copy. When one only looks like an address you've paid, you see it before you paste.</p>
+      <div class="ctas">
+        <a class="btn" href="#try">Try it on a real case</a>
+        <a class="btn btn-quiet" href="#get">Get the app</a>
+      </div>
+    </div>
+  </div>
+
+  <figure class="eye-fig" id="eye-fig" data-focus="none">
+    <div class="eye-stage">
+      <div class="eye-cap eye-cap-top" data-lid="real">
+        <span class="pip pip-green" aria-hidden="true"></span>
+        <span><strong>Paid.</strong> A Crypto.com deposit address. The owner sent it 10 SOL on 3 Dec 2025 at 18:37:00.</span>
+      </div>
+      <svg id="eye" role="img" aria-labelledby="eye-title" viewBox="128 0 1072 400" preserveAspectRatio="xMidYMid meet">
+        <title id="eye-title">Two Solana addresses drawn as an eye. Both start with HJ7f and end with BrYEz. Top, the address that was paid: HJ7fn4kcgekayxSSD5gEMp6d8tzgDQ4WoBvJsfsBrYEz. Bottom, the lookalike: HJ7f9habMFyy1H8ZMMoQzHQ4vC48Z3ZPkTpawsfBrYEz.</title>
+      </svg>
+      <div class="eye-cap eye-cap-bottom" data-lid="fake">
+        <span class="pip pip-red" aria-hidden="true"></span>
+        <span><strong>Lookalike.</strong> It sent the owner dust 11 seconds later. At 19:28:59 it received 1,176.73 SOL.</span>
+      </div>
+    </div>
+  </figure>
+</section>
+
+<section class="sec" id="try">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>In the wallet, both read HJ7f…BrYEz.</h2>
+      <p>On 3 December 2025 this wallet paid 10 SOL to its Crypto.com deposit address. Within 15 seconds a lookalike sent it dust, and a fake token planted a payment to the lookalike in its history. At 19:28:59, 52 minutes after the real payment, the owner sent the lookalike 1,176.73 SOL.</p>
+      <p>This is the wallet's real activity at 19:28, just before. Copy any address and see what Midsight says.</p>
+    </div>
+
+    <div class="desk" id="desk">
+      <div class="menubar">
+        <span class="menubar-time">Wed 3 Dec 19:28</span>
+        <svg class="tray" id="tray" viewBox="210 304 604 416" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"><path d="M250 512 L318 512"/><path d="M318 512 C398 512 428 344 512 344 C596 344 626 512 706 512"/><path d="M318 512 C398 512 428 680 512 680 C596 680 626 512 706 512"/><path d="M706 512 L774 512"/></g><circle class="tray-pupil" cx="512" cy="512" r="74"/></svg>
+      </div>
+      <div class="desk-body">
+        <div class="win win-wallet">
+          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="win-title">Wallet</span></div>
+          <div class="wallet-head">
+            <div>
+              <div class="wallet-name">Main wallet</div>
+              <div class="wallet-addr" id="wallet-addr"></div>
+            </div>
+            <button class="copy" type="button" data-copy="self"><span>Copy</span></button>
+          </div>
+          <div class="wallet-sub">Activity</div>
+          <ol class="activity" id="activity"></ol>
+          <div class="wallet-foot">
+            <span id="hidden-count"></span>
+          </div>
+        </div>
+
+        <div class="win win-mid" id="mid">
+          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="win-title">Midsight</span></div>
+          <div class="mid-body" id="mid-body" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="desk-foot">
+        <label class="switch">
+          <input type="checkbox" id="clipper" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span>Simulate clipboard malware: swap the next address you copy for a lookalike</span>
+        </label>
+      </div>
+    </div>
+    <p class="fine">Transfers: <a href="https://www.coingecko.com/en/api" rel="noopener">Data by CoinGecko</a>, on-chain wallet transfers for <span class="mono-inline" id="victim-short"></span>. Signers and token details: Solana mainnet RPC. The Copy buttons on this page never touch your real clipboard.</p>
+  </div>
+</section>
+
+<section class="sec" id="case-gate">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Three lookalikes in 92 seconds.</h2>
+      <p>On 17 November 2025 another wallet sent a 10 USDT test to its Gate.io deposit address. Three different lookalikes sent it dust within 92 seconds. Two and a half minutes after the real test, the owner sent lookalike 2 a 10 USDT test of its own. At 10:34:16 the owner sent it 30,749.80 USDT.</p>
+    </div>
+    <div class="board">
+      <div class="timeline" id="timeline" role="img" aria-label="Timeline from 10:30:30 to 10:34:16 UTC, 17 November 2025."></div>
+      <div class="align" id="align"></div>
+      <p class="board-note">A wallet that shows four characters at each end displays the Gate.io address and lookalike 2 as the same <span class="mono-inline">8SnD…GNKH</span>. The full addresses differ in <span id="diff-count">most</span> of their 44 places.</p>
+    </div>
+    <p class="fine"><a href="https://www.coingecko.com/en/api" rel="noopener">Data by CoinGecko</a>, on-chain wallet transfers for <span class="mono-inline" id="gate-short"></span>, 10:00 to 11:00 UTC. Times are UTC. Spam transfers of 1 lamport are drawn in grey.</p>
+  </div>
+</section>
+
+<section class="sec" id="numbers">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Solana's lookalike problem, measured.</h2>
+      <p>Bitquery went through 11 months of Solana transfers, from 30 October 2025 to 7 October 2026. These are their figures.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat stat-scale">
+        <p class="stat-big"><span class="num">4,497,798</span> Solana wallets got dust from a lookalike after paying someone.</p>
+        <p class="stat-sub">The dust came from 9.4 million fake addresses. In most cases the fake matched four or more characters at each end of the real one.</p>
+      </div>
+
+      <div class="stat stat-fast">
+        <h3>The dust lands seconds after you pay.</h3>
+        <div class="strip" aria-hidden="true">
+          <div class="strip-axis"></div>
+          <div class="strip-zone" style="left:0;width:100%"></div>
+          <span class="strip-mark mark-green" style="left:0"></span>
+          <span class="strip-mark mark-red" style="left:30%"></span>
+          <span class="strip-label" style="left:30%">18 s</span>
+          <span class="strip-tick" style="left:0">Payment</span>
+          <span class="strip-tick" style="left:100%">1 min</span>
+        </div>
+        <p class="stat-cap">On the median day the dust came 18 seconds after the real payment. Three in four dust transfers landed within a minute.</p>
+      </div>
+
+      <div class="stat stat-wait">
+        <h3>The mistake comes days or weeks later.</h3>
+        <div class="strip" aria-hidden="true">
+          <div class="strip-axis"></div>
+          <div class="strip-zone strip-zone-red" style="left:33.33%;width:66.67%"><span>28% of payments to lookalikes</span></div>
+          <span class="strip-mark mark-red" style="left:0"></span>
+          <span class="strip-mark mark-ink" style="left:7.78%"></span>
+          <span class="strip-label" style="left:7.78%">7 days</span>
+          <span class="strip-tick" style="left:0">Dust</span>
+          <span class="strip-tick" style="left:33.33%">30 days</span>
+          <span class="strip-tick" style="left:100%">90 days</span>
+        </div>
+        <p class="stat-cap">The median wait from the dust to the wrong payment was 7 days, and 28% of those payments came more than 30 days later. So Midsight checks every time you copy, not only when dust arrives.</p>
+      </div>
+
+      <div class="stat stat-loss">
+        <h3>$940,106 sent to lookalikes.</h3>
+        <div class="bar" role="img" aria-label="SOL $600,510, USDC $269,418, USDT $70,178">
+          <span style="flex:600510" class="seg seg-red"></span><span style="flex:269418" class="seg seg-ink"></span><span style="flex:70178" class="seg seg-grey"></span>
+        </div>
+        <dl class="bar-keys">
+          <div><dt>SOL</dt><dd>$600,510</dd></div>
+          <div><dt>USDC</dt><dd>$269,418</dd></div>
+          <div><dt>USDT</dt><dd>$70,178</dd></div>
+        </dl>
+        <p class="stat-cap">That's 1,104 of the wallets poisoned up to 9 July 2026, paying a lookalike within 90 days. Bitquery counts it as a floor.</p>
+      </div>
+
+      <div class="stat stat-who">
+        <h3>Exchange deposit addresses are the favourite copy.</h3>
+        <div class="bar" role="img" aria-label="Exchange deposit copies 40%, gambling site deposit copies 17%, other 43%">
+          <span style="flex:40" class="seg seg-red"></span><span style="flex:17" class="seg seg-ink"></span><span style="flex:43" class="seg seg-grey"></span>
+        </div>
+        <dl class="bar-keys">
+          <div><dt>Exchanges, mostly Binance and Bybit</dt><dd>40%</dd></div>
+          <div><dt>Gambling sites, led by Stake</dt><dd>17%</dd></div>
+          <div><dt>Other or unlabelled</dt><dd>43%</dd></div>
+        </dl>
+        <p class="stat-cap">Share of the stolen dollars, by the kind of address the lookalike copied.</p>
+      </div>
+
+      <div class="stat stat-more">
+        <p><span class="num-sm">1 in 2,750</span> poisoned wallets went on to pay a lookalike. That's about 1.8 times as often as on Ethereum, though the two studies count differently.</p>
+        <p><span class="num-sm">43 s</span> was the median time for 19 of the 20 biggest lookalikes to pass the money through ten fresh wallets, one after another.</p>
+      </div>
+    </div>
+    <p class="fine">Source: <a href="https://bitquery.io/investigations/address-poisoning-solana" rel="noopener">Bitquery, Address poisoning on Solana</a>, figures checked 9 October 2026. The 43% is what remains after the 40% and 17% Bitquery reports.</p>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap how">
+    <div class="sec-head">
+      <h2>What Midsight checks, every time you copy.</h2>
+      <p>The checks run on your computer. Your wallet's last 90 days of transfers come from CoinGecko and are kept locally, so the lookalike check still works offline.</p>
+      <p>A red result opens a large warning over everything, turns the menu bar icon red and sends a notification. Midsight never clears or replaces what you copied. You decide.</p>
+    </div>
+    <table class="rules">
+      <thead><tr><th scope="col">If the address you copied</th><th scope="col">Midsight says</th></tr></thead>
+      <tbody>
+        <tr><td>is one of your own wallets</td><td><span class="pip pip-green"></span>Your wallet</td></tr>
+        <tr><td>is one you've paid before, and you signed that payment</td><td><span class="pip pip-green"></span>Paid before, with its name, how often and when</td></tr>
+        <tr><td>shares its first and last three or more characters with an address you know, but isn't it</td><td><span class="pip pip-red"></span>Lookalike</td></tr>
+        <tr><td>first reached you as a transfer worth under $0.01</td><td><span class="pip pip-red"></span>Dust sender</td></tr>
+        <tr><td>appears in your history as paid by you, but only in tokens CoinGecko doesn't know and without your signature</td><td><span class="pip pip-red"></span>Forged history</td></tr>
+        <tr><td>replaced another address in your clipboard within 2 seconds, and shares its ends</td><td><span class="pip pip-red"></span>Clipboard hijacker</td></tr>
+        <tr><td>is a token</td><td><span class="pip pip-ink"></span>Token check: price, liquidity, pool age, mint and freeze authority, top holders, risky Token-2022 extensions</td></tr>
+        <tr><td>is a program or token account, not a wallet</td><td><span class="pip pip-amber"></span>Not a wallet. Funds sent here may be lost</td></tr>
+        <tr><td>is none of the above</td><td><span class="pip pip-amber"></span>First time you've seen it, with its age and type. Save it to your address book</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec" id="privacy">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>It reads your clipboard. It never writes to it.</h2>
+      <p>A clipboard watcher has to earn trust. These rules are in the code, and the code will be public.</p>
+    </div>
+    <div class="flow" aria-label="What happens when you copy something">
+      <div class="flow-step">
+        <h3>You copy something</h3>
+        <p>Midsight looks at the type first. Anything a password manager marks as concealed or transient is skipped without being read.</p>
+      </div>
+      <div class="flow-step">
+        <h3>Is it exactly one Solana address?</h3>
+        <p>Only plain text up to 100 characters is read, so a seed phrase never is. It has to be the whole clipboard, 32 to 44 base58 characters that decode to 32 bytes.</p>
+        <p class="flow-no"><strong>No:</strong> dropped on the spot. Not stored, not sent, not logged.</p>
+      </div>
+      <div class="flow-step">
+        <h3>Checked on your computer</h3>
+        <p>Against your wallets, your address book and your own history. This part needs no network.</p>
+      </div>
+      <div class="flow-step">
+        <h3>One address goes out</h3>
+        <p>Only that address is sent to Midsight's server, which looks up public facts from CoinGecko and Solana and keeps no request logs.</p>
+      </div>
+    </div>
+    <ul class="promises">
+      <li>Your address book and check history stay on your computer. One click clears them.</li>
+      <li>Pause watching any time from the menu bar.</li>
+      <li>Your wallet is only ever an address. Midsight never asks for a key or a seed phrase, and never connects to your wallet.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="data">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Built on CoinGecko and Solana.</h2>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <h3>CoinGecko</h3>
+        <dl class="uses">
+          <dt>Wallet transfers</dt><dd>Your last 90 days of payments, the dust you received and the forged entries. Both cases on this page were traced with this one endpoint.</dd>
+          <dt>Token data, info and pools</dt><dd>The token check, and the signal that matters most for fakes: a token CoinGecko has never seen.</dd>
+          <dt>Prices</dt><dd>Whether an incoming transfer is dust, and what your past payments were worth.</dd>
+        </dl>
+      </div>
+      <div class="col">
+        <h3>Solana</h3>
+        <dl class="uses">
+          <dt>Accounts</dt><dd>Whether an address is a wallet, a program, a token account or a mint.</dd>
+          <dt>Token-2022 extensions</dt><dd>Permanent delegates and other powers a token's issuer keeps over your balance.</dd>
+          <dt>Signers</dt><dd>Whether you actually signed a payment that your history shows.</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="attrib"><a href="https://www.coingecko.com/en/api" rel="noopener">Data by CoinGecko</a></p>
+  </div>
+</section>
+
+<section class="sec" id="get">
+  <div class="wrap get">
+    <div class="video" id="video">
+      <svg class="video-mark" viewBox="210 304 604 416" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"><path d="M250 512 L318 512"/><path d="M318 512 C398 512 428 344 512 344 C596 344 626 512 706 512"/><path d="M318 512 C398 512 428 680 512 680 C596 680 626 512 706 512"/><path d="M706 512 L774 512"/></g><circle cx="512" cy="512" r="60" fill="currentColor"/></svg>
+      <p><strong>Demo video</strong><br>Three minutes on a real Mac. It goes here once it's recorded.</p>
+    </div>
+    <div class="get-side">
+      <h2>Get Midsight</h2>
+      <ul class="downloads">
+        <li>
+          <div><strong>Mac</strong><span>Apple silicon and Intel, one app</span></div>
+          <span class="soon">Not released yet</span>
+        </li>
+        <li>
+          <div><strong>Windows</strong><span>Installer or zip</span></div>
+          <span class="soon">Not released yet</span>
+        </li>
+        <li>
+          <div><strong>Source code</strong><span>Public on GitHub with the first release</span></div>
+          <span class="soon">Soon</span>
+        </li>
+      </ul>
+      <p class="get-note">On first launch Midsight asks for one thing: the address of your own wallet, so it knows which payments are yours.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <svg class="brand-mark" viewBox="210 304 604 416" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"><path d="M250 512 L318 512"/><path d="M318 512 C398 512 428 344 512 344 C596 344 626 512 706 512"/><path d="M318 512 C398 512 428 680 512 680 C596 680 626 512 706 512"/><path d="M706 512 L774 512"/></g><circle cx="512" cy="512" r="74" fill="var(--green)"/></svg>
+      <p>Midsight. Built for the CoinGecko and Superteam hackathon, Consumer Apps track.</p>
+    </div>
+    <div class="foot-links">
+      <p><a href="https://www.coingecko.com/en/api" rel="noopener">Data by CoinGecko</a></p>
+      <p><a href="https://bitquery.io/investigations/address-poisoning-solana" rel="noopener">Bitquery's study</a></p>
+      <p class="api" id="api-status"><span class="pip pip-grey"></span>Midsight API: not online yet</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
