@@ -411,6 +411,10 @@ img { display: block; max-width: 100%; height: auto; }
 .dl .btn { margin-top: 14px; }
 .dl-meta { font-size: 13px; color: var(--faint); }
 .dl-note { margin-top: 10px; font-size: 13.5px; color: var(--graphite); }
+.dl-sum { max-width: 100%; font-size: 13px; color: var(--faint); }
+.dl-sum summary { cursor: pointer; width: max-content; }
+.dl-sum summary:hover { color: var(--graphite); }
+.dl-sum code { display: block; margin-top: 4px; font: 12px/1.5 var(--mono); font-stretch: 87.5%; color: var(--ink); word-break: break-all; user-select: all; }
 
 /* ---------- footer ---------- */
 .foot { margin-top: clamp(88px, 11vw, 150px); border-top: 1px solid var(--rule); padding: 32px 0 44px; font-size: 14px; color: var(--graphite); }
