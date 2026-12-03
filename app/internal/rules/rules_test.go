@@ -26,7 +26,7 @@ const (
 var now = time.Date(2025, 12, 4, 0, 0, 0, 0, time.UTC)
 
 func f(v float64) *float64 { return &v }
-func str(s string) *string  { return &s }
+func str(s string) *string { return &s }
 
 func cp(address, dir string, at string, usd *float64, dust bool) api.Counterparty {
 	var c api.Counterparty
