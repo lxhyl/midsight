@@ -39,10 +39,32 @@ const onScroll = () => top.classList.toggle('scrolled', scrollY > 8);
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
 // ---------- hero: the eye, drawn with the two real addresses ----------
+// The descriptions run on curves parallel to the eyelids when there is room for them (wide screens).
+const wideEye = matchMedia('(min-width: 900px)');
+let eyeBuilt = false;
+
+// A path that runs alongside `el` at distance `dist`, on the side away from the eye.
+function offsetPath(el, dist, outward) {
+  const L = el.getTotalLength(), n = 180, pts = [];
+  for (let i = 0; i <= n; i++) {
+    const l = L * i / n;
+    const a = el.getPointAtLength(Math.max(0, l - .5)), b = el.getPointAtLength(Math.min(L, l + .5)), p = el.getPointAtLength(l);
+    const m = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const nx = (b.y - a.y) / m * outward, ny = -(b.x - a.x) / m * outward;
+    pts.push(`${(p.x + nx * dist).toFixed(1)} ${(p.y + ny * dist).toFixed(1)}`);
+  }
+  return 'M' + pts.join(' L');
+}
+
 async function buildEye() {
   const svg = $('#eye');
   const fig = $('#eye-fig');
-  try { await document.fonts.load('600 40px "Martian Mono"'); } catch {}
+  try { await Promise.all([document.fonts.load('600 40px "Martian Mono"'), document.fonts.load('400 16px "Schibsted Grotesk"')]); } catch {}
+  const animate = !eyeBuilt && !reduceMotion;
+  eyeBuilt = true;
+  const caps = wideEye.matches;
+  for (const el of [...svg.children]) if (el.tagName !== 'title') el.remove();
+  svg.classList.remove('alert', 'caps-on');
 
   const { p: P, s: S } = endMatch(REAL, FAKE);
   const midReal = REAL.slice(P, REAL.length - S);
@@ -65,11 +87,16 @@ async function buildEye() {
   probe.remove();
   const fs = (L * .93) / (N * adv);
   const gap = fs * .45;
-  const cy = Math.round(H + fs * 1.45 + 6);
+  // Caption baselines: above the paid address, and below the lookalike.
+  const capFs = fs * .5, dUp = fs * 1.55, dDown = fs * 2.15;
+  const above = caps ? H + dUp + capFs * .85 + 4 : H + fs * 1.12 + 4;
+  const below = caps ? H + dDown + capFs * .3 + 4 : H + fs * 1.3 + 4;
+  const cy = Math.round(above);
   const minX = Math.floor(X0 - gap - P * adv * fs - 8);
   const maxX = Math.ceil(X1 + gap + S * adv * fs + 8);
-  svg.setAttribute('viewBox', `${minX} 0 ${maxX - minX} ${cy * 2}`);
+  svg.setAttribute('viewBox', `${minX} 0 ${maxX - minX} ${Math.round(above + below)}`);
 
+  const secsAfter = secs(fakeDust.t) - secs(paid.t);
   svg.insertAdjacentHTML('beforeend', `
     <path id="lid-up" class="lid-line" />
     <path id="lid-down" class="lid-line" />
@@ -78,6 +105,11 @@ async function buildEye() {
     <text class="ends" font-size="${fs}" text-anchor="start" dy=".36em" id="suf">${REAL.slice(-S)}</text>
     <text class="mid mid-real" font-size="${fs}" dy="${-.28 * fs}"><textPath href="#lid-up" startOffset="50%" text-anchor="middle">${midReal}</textPath></text>
     <text class="mid mid-fake" font-size="${fs}" dy="${.98 * fs}"><textPath href="#lid-down" startOffset="50%" text-anchor="middle">${midFake}</textPath></text>
+    ${caps ? `
+    <path id="cap-up" class="cap-path" />
+    <path id="cap-down" class="cap-path" />
+    <text class="cap-curve cap-real" font-size="${capFs.toFixed(2)}"><textPath href="#cap-up" startOffset="50%" text-anchor="middle"><tspan class="cap-k cap-k-green">Paid.</tspan> A Crypto.com deposit address. The owner sent it ${fmtAmount(paid.amount)} SOL on 3 Dec 2025 at ${hms(paid.t)}.</textPath></text>
+    <text class="cap-curve cap-fake" font-size="${capFs.toFixed(2)}"><textPath href="#cap-down" startOffset="50%" text-anchor="middle"><tspan class="cap-k cap-k-red">Lookalike.</tspan> It sent the owner dust ${secsAfter} seconds later. At ${hms(LOSS.t)} it received ${fmtAmount(LOSS.amount)} SOL.</textPath></text>` : ''}
   `);
   const up = $('#lid-up', svg), down = $('#lid-down', svg), pupil = $('.pupil', svg);
   const pre = $('#pre', svg), suf = $('#suf', svg);
@@ -100,8 +132,15 @@ async function buildEye() {
     for (const m of mids) { m.setAttribute('letter-spacing', ls.toFixed(2)); m.style.opacity = op; }
     pupil.setAttribute('r', lerp(fs * .16, R, e).toFixed(2));
   }
+  function finish() {
+    if (caps) {
+      $('#cap-up', svg).setAttribute('d', offsetPath(up, dUp, 1));
+      $('#cap-down', svg).setAttribute('d', offsetPath(down, dDown, -1));
+    }
+    svg.classList.add('alert', 'caps-on');
+  }
 
-  if (reduceMotion) { frame(1); svg.classList.add('alert'); }
+  if (!animate) { frame(1); finish(); }
   else {
     frame(0);
     const start = performance.now() + 650, dur = 1800;
@@ -109,24 +148,26 @@ async function buildEye() {
       const k = Math.min(1, Math.max(0, (now - start) / dur));
       frame(k);
       if (k < 1) requestAnimationFrame(tick);
-      else setTimeout(() => svg.classList.add('alert'), 200);
+      else setTimeout(finish, 200);
     };
     requestAnimationFrame(tick);
   }
 
   // Point at a lid to read it on its own.
+  const split = cy / (above + below);
   const setFocus = f => { fig.dataset.focus = f; };
-  svg.addEventListener('pointermove', ev => {
+  svg.onpointermove = ev => {
     const r = svg.getBoundingClientRect();
     const y = (ev.clientY - r.top) / r.height;
-    setFocus(y < .44 ? 'real' : y > .56 ? 'fake' : 'none');
-  });
-  svg.addEventListener('pointerleave', () => setFocus('none'));
+    setFocus(y < split - .06 ? 'real' : y > split + .06 ? 'fake' : 'none');
+  };
+  svg.onpointerleave = () => setFocus('none');
   for (const cap of fig.querySelectorAll('.eye-cap')) {
-    cap.addEventListener('pointerenter', () => setFocus(cap.dataset.lid));
-    cap.addEventListener('pointerleave', () => setFocus('none'));
+    cap.onpointerenter = () => setFocus(cap.dataset.lid);
+    cap.onpointerleave = () => setFocus('none');
   }
 }
+wideEye.addEventListener('change', () => buildEye());
 
 // ---------- private fingerprints (HMAC with a key that only this computer has) ----------
 const EMOJI = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐢','🐍','🦎','🐙','🦑','🦀','🐡','🐠','🐬','🐳','🦈','🐊','🦓','🦒','🦘','🐘','🦏','🐪','🦔','🌵','🌲','🌻','🌹','🍄','🌙','🌈','🔥','🍎','🍋','🍉','🍇','🍓','🥝'];
