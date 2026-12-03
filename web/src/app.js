@@ -410,6 +410,23 @@ desk.addEventListener('click', async ev => {
   if (judge(kind).level !== 'block') panelIntoView();
 });
 
+// ---------- "Get Midsight" downloads the installer for this computer ----------
+// On a Mac or a Windows PC the two Get Midsight buttons download straight away; elsewhere
+// (phones, tablets, Linux) they keep pointing at the Get section. iPads report themselves as Macs, hence the touch check.
+function getLinks() {
+  const ua = navigator.userAgent, platform = navigator.userAgentData?.platform || navigator.platform || '';
+  const os = /Win/i.test(platform) || /Windows NT/.test(ua) ? 'win'
+    : (/Mac/i.test(platform) || /Macintosh/.test(ua)) && navigator.maxTouchPoints < 2 ? 'mac' : null;
+  const file = os && $(`#get a[data-os="${os}"]`);
+  if (!file) return;
+  for (const a of document.querySelectorAll('a[data-get]')) {
+    a.href = file.getAttribute('href');
+    a.setAttribute('download', '');
+    a.title = file.textContent.trim();
+  }
+}
+
+getLinks();
 renderActivity();
 renderPanel();
 buildEye();

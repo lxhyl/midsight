@@ -409,7 +409,6 @@ img { display: block; max-width: 100%; height: auto; }
 .dl strong { font-size: 22px; letter-spacing: -.02em; font-weight: 720; }
 .dl > span:not(.tag) { color: var(--graphite); }
 .dl .btn { margin-top: 14px; }
-.dl-note { margin-top: 10px; font-size: 13.5px; color: var(--graphite); }
 
 /* ---------- footer ---------- */
 .foot { margin-top: clamp(88px, 11vw, 150px); border-top: 1px solid var(--rule); padding: 32px 0 44px; font-size: 14px; color: var(--graphite); }
