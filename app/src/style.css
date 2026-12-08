@@ -129,6 +129,19 @@ input {
   color: var(--red-text);
   font-size: 12.5px;
 }
+.failure {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 10;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--red);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
 .bad-text {
   color: var(--red-text);
 }

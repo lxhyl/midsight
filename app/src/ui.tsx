@@ -1,7 +1,43 @@
 // Shared pieces: the mark, icons, addresses, verdict and token cards.
 import type { ButtonHTMLAttributes, ComponentChildren, JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { Midsight, type Check, type Level, type Scan, type TokenCard as Token } from "./mygo";
+
+let showFailure: ((message: string) => void) | null = null;
+
+/** What went wrong, for a person: the error's own words. */
+export const failure = (err: unknown) => String(err).replace(/^Error: /, "");
+
+/** Shows a failure that has no other place to show. */
+export function fail(err: unknown): void {
+  showFailure?.(failure(err));
+}
+
+/** Runs an action and shows its failure, if it fails. */
+export function report(p: Promise<unknown>): void {
+  p.catch(fail);
+}
+
+/** The last failure report() caught, for a few seconds. */
+export function Failure() {
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    showFailure = setMessage;
+    return () => {
+      showFailure = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(""), 6000);
+    return () => clearTimeout(t);
+  }, [message]);
+  return message ? (
+    <div class="failure error" role="alert">
+      {message}
+    </div>
+  ) : null;
+}
 
 /** The first emoji of a fingerprint, whole: some are one UTF-16 unit, and
  * one carries a variation selector. */

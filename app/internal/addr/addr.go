@@ -4,6 +4,7 @@ package addr
 
 import (
 	"strings"
+	"unicode"
 )
 
 const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -59,11 +60,13 @@ func Decode(s string) ([]byte, bool) {
 	return out, true
 }
 
-// Parse reports whether s, without the white space around it, is exactly
-// one Solana address: 32 to 44 base58 characters that decode to 32 bytes.
-// It does not look for an address inside longer text.
+// Parse reports whether s, without the white space and invisible
+// characters around it, is exactly one Solana address: 32 to 44 base58
+// characters that decode to 32 bytes. It does not look for an address
+// inside longer text. Wallets drop a zero-width space or a byte order mark
+// at the ends of a paste, so an address wrapped in them is still checked.
 func Parse(s string) (string, bool) {
-	t := strings.TrimSpace(s)
+	t := strings.TrimFunc(s, func(r rune) bool { return unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) })
 	if len(t) < MinLen || len(t) > MaxLen {
 		return "", false
 	}

@@ -103,3 +103,14 @@ func TestDiff(t *testing.T) {
 		t.Error("last char should match")
 	}
 }
+
+func TestParseDropsInvisibleEnds(t *testing.T) {
+	for _, s := range []string{"\ufeff" + cdcFake, cdcFake + "\u200b", "\u2060" + cdcFake + "\u200d", " " + cdcFake + "\ufeff\n"} {
+		if a, ok := Parse(s); !ok || a != cdcFake {
+			t.Errorf("%q: %q %v", s, a, ok)
+		}
+	}
+	if _, ok := Parse(cdcFake[:20] + "\u200b" + cdcFake[20:]); ok {
+		t.Error("an invisible character inside an address passed")
+	}
+}

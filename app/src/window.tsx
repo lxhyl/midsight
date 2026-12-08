@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Midsight, events, type Check, type CheckRecordView, type Scan, type State } from "./mygo";
 import { Setup } from "./setup";
-import { Address, Attempts, Button, Empty, Fingerprint, firstEmoji, Icon, LevelIcon, Mark, Spinner, Toggle, VerdictCard, ago, money } from "./ui";
+import { Address, Attempts, Button, Empty, Failure, Fingerprint, firstEmoji, Icon, LevelIcon, Mark, Spinner, Toggle, VerdictCard, ago, money, report } from "./ui";
 
 const views = [
   { id: "check", label: "Check an address", icon: "search" },
@@ -41,7 +41,12 @@ export function MainWindow() {
 
   if (!state) return null;
   if (!state.setupDone || route === "setup") {
-    return <Setup state={state} onDone={() => setRoute("check")} />;
+    return (
+      <>
+        <Setup state={state} onDone={() => setRoute("check")} />
+        <Failure />
+      </>
+    );
   }
   const go = (id: string) => {
     location.hash = id;
@@ -49,6 +54,7 @@ export function MainWindow() {
   };
   return (
     <div class="window">
+      <Failure />
       <aside class="sidebar">
         <div class="brand">
           <Mark size={24} />
@@ -264,7 +270,7 @@ function ContactsView({ state }: { state: State }) {
                 <Fingerprint value={c.fingerprint} />
                 <span class="tag">{c.source === "history" ? "From history" : c.source === "check" ? "Saved after a check" : "Added"}</span>
                 <time>{c.lastUsed ? `used ${ago(c.lastUsed)}` : ago(c.addedAt)}</time>
-                <button class="icon-btn" title="Remove" onClick={() => Midsight.removeContact(c.address)}>
+                <button class="icon-btn" title="Remove" onClick={() => report(Midsight.removeContact(c.address))}>
                   <Icon name="trash" size={16} />
                 </button>
               </div>
@@ -288,7 +294,7 @@ function ContactsView({ state }: { state: State }) {
                     </span>
                   </span>
                   <Fingerprint value={s.fingerprint} />
-                  <Button icon="plus" onClick={() => Midsight.importContacts([{ address: s.address, name: "" }])}>
+                  <Button icon="plus" onClick={() => report(Midsight.importContacts([{ address: s.address, name: "" }]))}>
                     Save
                   </Button>
                 </div>
@@ -346,7 +352,7 @@ function WalletsView({ state }: { state: State }) {
                 )}
               </span>
               {state.wallets.length > 1 && (
-                <button class="icon-btn" title="Remove" onClick={() => Midsight.removeWallet(w.address)}>
+                <button class="icon-btn" title="Remove" onClick={() => report(Midsight.removeWallet(w.address))}>
                   <Icon name="trash" size={16} />
                 </button>
               )}
@@ -432,7 +438,7 @@ function CoinGeckoKey({ state }: { state: State }) {
               <Button kind="ghost" onClick={() => setEditing(true)}>
                 Change
               </Button>
-              <Button kind="ghost" onClick={() => Midsight.removeCoinGeckoKey()}>
+              <Button kind="ghost" onClick={() => report(Midsight.removeCoinGeckoKey())}>
                 Remove
               </Button>
             </span>
@@ -453,9 +459,9 @@ function SettingsView({ state }: { state: State }) {
     <div class="view">
       <Title title="Settings" />
       <section class="card settings">
-        <Toggle on={!state.paused} onChange={(v) => Midsight.setPaused(!v)} label="Watch the clipboard" hint="Check every Solana address you copy." />
-        <Toggle on={!state.quietOk} onChange={(v) => Midsight.setQuietOK(!v)} label="Notify for known addresses" hint="A quiet notification when you copy your own wallet or a saved address." />
-        <Toggle on={state.launchAtLogin} onChange={(v) => Midsight.setLaunchAtLogin(v)} label="Open at login" hint="Start Midsight when you log in." />
+        <Toggle on={!state.paused} onChange={(v) => report(Midsight.setPaused(!v))} label="Watch the clipboard" hint="Check every Solana address you copy." />
+        <Toggle on={!state.quietOk} onChange={(v) => report(Midsight.setQuietOK(!v))} label="Notify for known addresses" hint="A quiet notification when you copy your own wallet or a saved address." />
+        <Toggle on={state.launchAtLogin} onChange={(v) => report(Midsight.setLaunchAtLogin(v))} label="Open at login" hint="Start Midsight when you log in." />
         <CoinGeckoKey state={state} />
       </section>
 

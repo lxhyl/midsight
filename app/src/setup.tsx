@@ -2,7 +2,7 @@
 // shows, and notifications.
 import { useEffect, useState } from "preact/hooks";
 import { Midsight, events, type Scan, type State } from "./mygo";
-import { Address, Attempts, Button, Fingerprint, Icon, Mark, Spinner, Toggle, ago, money } from "./ui";
+import { Address, Attempts, Button, Fingerprint, Icon, Mark, Spinner, Toggle, ago, fail, money, report } from "./ui";
 
 type Step = "welcome" | "wallet" | "history" | "finish";
 const steps: Step[] = ["welcome", "wallet", "history", "finish"];
@@ -128,7 +128,13 @@ function HistoryStep({ state, next, back }: { state: State; next: () => void; ba
   const paid = scan?.paid.filter((s) => !s.saved).slice(0, 12) ?? [];
   async function save() {
     const list = Object.entries(picked).map(([address, name]) => ({ address, name }));
-    if (list.length) await Midsight.importContacts(list);
+    if (list.length) {
+      try {
+        await Midsight.importContacts(list);
+      } catch (err) {
+        fail(err);
+      }
+    }
     next();
   }
   return (
@@ -224,8 +230,12 @@ function Finish({ state, back, onDone }: { state: State; back: () => void; onDon
   const [tested, setTested] = useState(false);
   const windows = state.platform === "windows";
   async function finish() {
-    await Midsight.finishSetup();
-    onDone();
+    try {
+      await Midsight.finishSetup();
+      onDone();
+    } catch (err) {
+      fail(err);
+    }
   }
   return (
     <div class="step left">
@@ -246,7 +256,7 @@ function Finish({ state, back, onDone }: { state: State; back: () => void; onDon
             {tested ? "Sent" : "Send a test"}
           </Button>
         </div>
-        <Toggle on={state.launchAtLogin} onChange={(v) => Midsight.setLaunchAtLogin(v)} label="Open at login" hint="So Midsight is watching whenever you are." />
+        <Toggle on={state.launchAtLogin} onChange={(v) => report(Midsight.setLaunchAtLogin(v))} label="Open at login" hint="So Midsight is watching whenever you are." />
       </div>
       <div class="tip">
         <Icon name={windows ? "arrow" : "shield"} size={18} />
