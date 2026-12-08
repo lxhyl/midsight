@@ -1,6 +1,6 @@
 // Shared pieces: the mark, icons, addresses, verdict and token cards.
 import type { ButtonHTMLAttributes, ComponentChildren, JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { Midsight, type Check, type Level, type Scan, type TokenCard as Token } from "./mygo";
 
 let showFailure: ((message: string) => void) | null = null;
@@ -151,28 +151,91 @@ export function LevelIcon({ level, size = 20 }: { level: Level; size?: number })
 
 /** An address in Martian Mono: the matching ends quiet, and, next to the
  * address it imitates, the characters that differ marked. */
-export function Address({ value, other, size, trusted }: { value: string; other?: string; size?: "s" | "m" | "l"; trusted?: boolean }) {
+type Run = { text: string; cls: string };
+
+/** An address as styled runs: its ends, or what it shares with `other`. */
+function runs(value: string, other?: string): Run[] {
   if (!other) {
-    return (
-      <span class={`addr ${size ?? "m"}`} title={value}>
-        <span class="end">{value.slice(0, 4)}</span>
-        <span class="mid">{value.slice(4, -4)}</span>
-        <span class="end">{value.slice(-4)}</span>
-      </span>
-    );
+    return [
+      { text: value.slice(0, 4), cls: "end" },
+      { text: value.slice(4, -4), cls: "mid" },
+      { text: value.slice(-4), cls: "end" },
+    ];
   }
   let p = 0;
   while (p < value.length && p < other.length && value[p] === other[p]) p++;
   let s = 0;
   while (s < value.length - p && s < other.length - p && value[value.length - 1 - s] === other[other.length - 1 - s]) s++;
   const same = value.length === other.length;
+  const out: Run[] = [{ text: value.slice(0, p), cls: "same" }];
+  for (const [i, ch] of [...value.slice(p, value.length - s)].entries()) {
+    const cls = !same || ch !== other[p + i] ? "diff" : "mid";
+    const last = out[out.length - 1]!;
+    if (last.cls === cls && cls === "mid") last.text += ch;
+    else out.push({ text: ch, cls });
+  }
+  out.push({ text: value.slice(value.length - s), cls: "same" });
+  return out;
+}
+
+/** Splits runs at character `at`. */
+function cut(rs: Run[], at: number): [Run[], Run[]] {
+  const head: Run[] = [];
+  const tail: Run[] = [];
+  let n = 0;
+  for (const r of rs) {
+    if (n + r.text.length <= at) head.push(r);
+    else if (n >= at) tail.push(r);
+    else {
+      head.push({ text: r.text.slice(0, at - n), cls: r.cls });
+      tail.push({ text: r.text.slice(at - n), cls: r.cls });
+    }
+    n += r.text.length;
+  }
+  return [head, tail];
+}
+
+const show = (rs: Run[]) => rs.filter((r) => r.text).map((r) => <span class={r.cls}>{r.text}</span>);
+
+/**
+ * Asks for a taller window when part of the page is hidden: `hidden` says
+ * how many pixels. It checks again whenever `watch()` changes size, as when
+ * a token's data arrives. Windows only grow, up to a height that fits a
+ * 13-inch screen (Midsight.Fit).
+ */
+export function useFit(view: "alert" | "panel" | "main", hidden: () => number, watch: () => Element | null | undefined, deps: unknown[]) {
+  useLayoutEffect(() => {
+    const fit = () => {
+      const extra = Math.ceil(hidden());
+      if (extra > 0) Midsight.fit(view, window.innerHeight + extra).catch(() => {});
+    };
+    fit();
+    void document.fonts.ready.then(fit);
+    const el = watch();
+    if (!el) return;
+    const seen = new ResizeObserver(fit);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, deps);
+}
+
+/** On one line (size "s") a long address gives way in the middle, so both
+ * ends stay readable: they are what a lookalike copies. */
+export function Address({ value, other, size, trusted }: { value: string; other?: string; size?: "s" | "m" | "l"; trusted?: boolean }) {
+  const rs = runs(value, other);
+  const cls = `addr ${size ?? "m"} ${trusted ? "trusted" : ""}`;
+  if (size !== "s") {
+    return (
+      <span class={cls} title={value}>
+        {show(rs)}
+      </span>
+    );
+  }
+  const [head, tail] = cut(rs, Math.max(0, value.length - 8));
   return (
-    <span class={`addr ${size ?? "m"} ${trusted ? "trusted" : ""}`} title={value}>
-      <span class="same">{value.slice(0, p)}</span>
-      {[...value.slice(p, value.length - s)].map((ch, i) =>
-        !same || ch !== other[p + i] ? <span class="diff">{ch}</span> : <span class="mid">{ch}</span>,
-      )}
-      <span class="same">{value.slice(value.length - s)}</span>
+    <span class={cls} title={value}>
+      <span class="head">{show(head)}</span>
+      <span class="tail">{show(tail)}</span>
     </span>
   );
 }
@@ -340,6 +403,18 @@ export function CheckActions({ c }: { c: Check }) {
 
 export function TokenCard({ t }: { t: Token }) {
   const age = t.pools.map((p) => p.createdAt).filter((x): x is string => !!x).sort()[0];
+  // Only the figures CoinGecko has: a token it knows nothing about shows
+  // none, and a line above already says so.
+  const stats = (
+    [
+      ["Price", t.priceUsd != null ? money(t.priceUsd) : null],
+      ["Liquidity", t.liquidityUsd != null ? money(t.liquidityUsd) : null],
+      ["24h volume", t.volume24hUsd != null ? money(t.volume24hUsd) : null],
+      ["Oldest pool", age ? new Date(age).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : null],
+      ["Top 10 holders", t.holders?.top10Pct != null ? `${t.holders.top10Pct.toFixed(0)}%` : null],
+      ["GT score", t.gtScore != null ? t.gtScore.toFixed(0) : null],
+    ] as [string, string | null][]
+  ).filter((s): s is [string, string] => s[1] !== null);
   return (
     <div class="token">
       <div class="token-head">
@@ -348,14 +423,16 @@ export function TokenCard({ t }: { t: Token }) {
         <span class="muted">{t.name}</span>
         {t.coingeckoId && <span class="tag known">On CoinGecko</span>}
       </div>
-      <div class="stats">
-        <Stat label="Price" value={money(t.priceUsd)} />
-        <Stat label="Liquidity" value={money(t.liquidityUsd)} />
-        <Stat label="24h volume" value={money(t.volume24hUsd)} />
-        <Stat label="Oldest top pool" value={age ? ago(age) : "—"} />
-        <Stat label="Top 10 holders" value={t.holders?.top10Pct != null ? `${t.holders.top10Pct.toFixed(0)}%` : "—"} />
-        <Stat label="GT score" value={t.gtScore != null ? t.gtScore.toFixed(0) : "—"} />
-      </div>
+      {stats.length > 0 && (
+        <div class="stats">
+          {stats.map(([label, value]) => (
+            <Stat label={label} value={value} />
+          ))}
+          {Array.from({ length: (3 - (stats.length % 3)) % 3 }, () => (
+            <div class="stat" />
+          ))}
+        </div>
+      )}
       <div class="chips">
         <Chip bad={!!t.mintAuthority} label={t.mintAuthority ? "Can mint more" : "Fixed supply"} />
         <Chip bad={!!t.freezeAuthority} label={t.freezeAuthority ? "Can freeze" : "No freeze"} />

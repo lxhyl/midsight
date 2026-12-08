@@ -115,12 +115,17 @@ func (a *app) setAlert(on bool) {
 	}
 }
 
-// The warning window's size. It grows taller, up to alertMaxHeight, when
-// its page needs it (FitAlert).
+// Window sizes. A page that needs more height asks for it (Midsight.Fit):
+// a window only grows, up to its max, which fits a 13-inch screen.
 const (
 	alertWidth     = 600
 	alertHeight    = 520
 	alertMaxHeight = 800
+	panelWidth     = 380
+	panelHeight    = 560
+	panelMaxHeight = 760
+	mainHeight     = 640
+	mainMaxHeight  = 780
 )
 
 // showAlert opens the very prominent warning: a window above all others in
@@ -166,8 +171,8 @@ func (a *app) openPanel() {
 		Tray:         a.tray,
 		Placement:    mygo.PlacementBottom,
 		Gap:          6,
-		Width:        380,
-		Height:       560,
+		Width:        panelWidth,
+		Height:       panelHeight,
 		Focusable:    true,
 		Shadow:       true,
 		CornerRadius: 16,
@@ -212,7 +217,7 @@ func (a *app) openMain(view string) {
 		Title:         "Midsight",
 		URL:           "/?view=main#" + view,
 		Width:         920,
-		Height:        640,
+		Height:        mainHeight,
 		MinWidth:      760,
 		MinHeight:     520,
 		TitleBarStyle: mygo.TitleBarHiddenInset,

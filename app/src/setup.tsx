@@ -1,8 +1,8 @@
 // First-run setup: what Midsight does, the user's wallet, what its history
 // shows, and notifications.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Midsight, events, type Scan, type State } from "./mygo";
-import { Address, Attempts, Button, Fingerprint, Icon, Mark, Spinner, Toggle, ago, fail, money, report } from "./ui";
+import { Address, Attempts, Button, Fingerprint, Icon, Mark, Spinner, Toggle, ago, fail, money, report, useFit } from "./ui";
 
 type Step = "welcome" | "wallet" | "history" | "finish";
 const steps: Step[] = ["welcome", "wallet", "history", "finish"];
@@ -11,10 +11,14 @@ export function Setup({ state, onDone }: { state: State; onDone: () => void }) {
   const [step, setStep] = useState<Step>(state.wallets.length > 0 ? "history" : "welcome");
   const next = () => setStep(steps[Math.min(steps.indexOf(step) + 1, steps.length - 1)]!);
   const back = () => setStep(steps[Math.max(steps.indexOf(step) - 1, 0)]!);
+  // The window grows so a step shows whole, without scrolling.
+  const page = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  useFit("main", () => (page.current ? page.current.scrollHeight - page.current.clientHeight : 0), () => card.current, [step]);
   return (
-    <div class="setup">
+    <div class="setup" ref={page}>
       <div class="titlebar" />
-      <div class="setup-card">
+      <div class="setup-card" ref={card}>
         <ol class="dots">
           {steps.map((s, i) => (
             <li class={i <= steps.indexOf(step) ? "on" : ""} />

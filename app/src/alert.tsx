@@ -1,8 +1,8 @@
 // The warning window: above everything, in the middle of the screen. It
 // never touches the clipboard; it asks the user not to paste.
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Midsight, events, type Check } from "./mygo";
-import { Address, Button, Fingerprint, Icon, Mark } from "./ui";
+import { Address, Button, Fingerprint, Icon, Mark, useFit } from "./ui";
 
 export function Alert() {
   const [c, setC] = useState<Check | null>(null);
@@ -14,18 +14,16 @@ export function Alert() {
   // The window opens at its usual size; when the evidence doesn't fit, it
   // asks for the height the page needs.
   const evidence = useRef<HTMLUListElement>(null);
-  useLayoutEffect(() => {
-    if (!c) return;
-    const fit = () => {
+  useFit(
+    "alert",
+    () => {
       const ul = evidence.current;
       const clipped = ul ? ul.scrollHeight - ul.clientHeight : 0;
-      const overflow = document.documentElement.scrollHeight - window.innerHeight;
-      const extra = Math.max(0, clipped) + Math.max(0, overflow);
-      if (extra > 0) Midsight.fitAlert(Math.ceil(window.innerHeight + extra)).catch(() => {});
-    };
-    fit();
-    document.fonts.ready.then(fit);
-  }, [c]);
+      return Math.max(0, clipped) + Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    },
+    () => evidence.current,
+    [c],
+  );
   if (!c) return null;
   const v = c.verdict;
   const hijack = v.rule === "R9";

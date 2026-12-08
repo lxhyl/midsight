@@ -227,10 +227,11 @@ export const Midsight = {
   /** FinishSetup ends first-run setup. */
   finishSetup: bind<[], void>("Midsight.FinishSetup", () => []),
   /**
-   * FitAlert makes the warning window tall enough for its page, which needs
-   * height pixels. It only grows, up to alertMaxHeight, and stays centered.
+   * Fit makes a window tall enough for its page, which needs height pixels:
+   * view is "alert", "panel" or "main". A window only grows, up to its max;
+   * the warning and the main window stay centered, the panel stays at the tray.
    */
-  fitAlert: bind<[number], void>("Midsight.FitAlert", (height: number) => [height]),
+  fit: bind<[string, number], void>("Midsight.Fit", (view: string, height: number) => [view, height]),
   /** History returns the saved checks, newest first. */
   history: bind<[], CheckRecordView[]>("Midsight.History", () => []),
   /** ImportContacts saves addresses found in the wallets' histories. */

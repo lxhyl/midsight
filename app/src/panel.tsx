@@ -1,8 +1,8 @@
 // The panel under the menu bar icon: the latest check, the recent ones,
 // and the way into the rest of the app.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Midsight, events, type Check, type State } from "./mygo";
-import { Address, Button, Empty, Fingerprint, Icon, LevelIcon, Mark, Spinner, VerdictCard, ago } from "./ui";
+import { Address, Button, Empty, Fingerprint, Icon, LevelIcon, Mark, Spinner, VerdictCard, ago, useFit } from "./ui";
 
 export function Panel() {
   const [state, setState] = useState<State | null>(null);
@@ -33,6 +33,22 @@ export function Panel() {
     };
   }, []);
 
+  // The panel grows until the card on top, a verdict with its token data,
+  // shows whole; the list of earlier checks may scroll.
+  const body = useRef<HTMLElement>(null);
+  useFit(
+    "panel",
+    () => {
+      const b = body.current;
+      const top = b?.firstElementChild;
+      if (!b || !top) return 0;
+      const padding = parseFloat(getComputedStyle(b).paddingBottom) || 0;
+      return top.getBoundingClientRect().bottom + b.scrollTop + padding - b.getBoundingClientRect().bottom;
+    },
+    () => body.current?.firstElementChild,
+    [state, recent, open],
+  );
+
   if (!state) return null;
   const latest = recent[0];
   const shown = open ? recent.find((c) => c.id === open) ?? latest : latest;
@@ -49,7 +65,7 @@ export function Panel() {
         </button>
       </header>
 
-      <main class="panel-body">
+      <main class="panel-body" ref={body}>
         {!state.setupDone ? (
           <div class="card setup-nudge">
             <h2>Finish setting up</h2>
