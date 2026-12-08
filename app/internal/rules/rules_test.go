@@ -9,7 +9,8 @@ import (
 	"github.com/WatchPugDao/midsight/app/internal/guard"
 )
 
-// The two real cases (research/address-poisoning-solana.md), as the
+// Two real poisoning cases on Solana mainnet (Gate.io, 2025-11-17; Crypto.com,
+// 2025-12-03), as the
 // Worker's history shapes them.
 const (
 	gateVictim = "5tCdfzYn6Tcxeuo26K6Ggs4twaR3eJZ9hegNMpX9RUr7"

@@ -4,7 +4,9 @@ import { WRAPPED_SOL, shapeHistory, tokensToPrice, type RawTransfer } from "../s
 import cdc from "./fixtures/cdc-transfers.json";
 import gate from "./fixtures/gate-transfers.json";
 
-// Real cases replayed from CoinGecko wallet transfers (research/address-poisoning-solana.md).
+// Two real poisoning cases on Solana mainnet, replayed from CoinGecko wallet transfers:
+// a Gate.io deposit address (2025-11-17, 30,749.80 USDT lost) and a Crypto.com
+// deposit address (2025-12-03, 1,176.73 SOL lost).
 const USDT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
 const prices = { [USDT]: 0.998, [WRAPPED_SOL]: 71 };
 const window = { from: "2025-10-18T00:00:00Z", to: "2025-12-04T00:00:00Z", complete: true };

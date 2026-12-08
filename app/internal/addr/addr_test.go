@@ -2,7 +2,9 @@ package addr
 
 import "testing"
 
-// Real cases replayed from CoinGecko wallet transfers (research/address-poisoning-solana.md).
+// Two real poisoning cases on Solana mainnet, replayed from CoinGecko wallet transfers:
+// a Gate.io deposit address (2025-11-17, 30,749.80 USDT lost) and a Crypto.com
+// deposit address (2025-12-03, 1,176.73 SOL lost).
 const (
 	gateReal = "8SnDMnwnkKdKNtiL5Tq1Zxaf86Wig9oSNjKkW2cMGNKH"
 	gateFake = "8SnDSTuTzYmBs69W39iaoGyGVjHjeuRjgegH7BEMGNKH"
