@@ -14,7 +14,7 @@
 # login keychain and, for notarizing, the notarytool profile "midsight".
 
 SHELL := /bin/bash
-export GOTOOLCHAIN := go1.27.3
+export GOTOOLCHAIN := go1.27.4
 export PATH := $(HOME)/.bun/bin:$(PATH)
 # Release builds never carry the test hooks.
 export GOFLAGS :=

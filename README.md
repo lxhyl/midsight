@@ -75,7 +75,7 @@ Data by CoinGecko API.
 
 ## Build from source
 
-Needs Go 1.27.3 or later, [Bun](https://bun.sh), and on macOS the Xcode command line tools.
+Needs Go 1.27.4 or later, [Bun](https://bun.sh), and on macOS the Xcode command line tools.
 
 ```sh
 cd app

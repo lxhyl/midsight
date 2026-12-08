@@ -2,6 +2,8 @@ module github.com/WatchPugDao/midsight/app
 
 go 1.27.3
 
+toolchain go1.27.4
+
 require github.com/egoist/mygo v0.11.1
 
 require (
