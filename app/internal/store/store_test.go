@@ -13,7 +13,7 @@ import (
 const (
 	w1 = "E2osDzp7RRwEicDXuoYkH6MyCD1eGtrdVPuLtwukHQ4W"
 	w2 = "3MRS7MGBz7nuffosoqmFGmJBXXmpyMm8TQKEufZc7MqU"
-	c1 = "HJ7fn4kcgekayxSSD5gEMp6d8tzgDQ4WoBvJsfsBrYEz"
+	c1 = "GTVceDuGYrFqVdj67RYWefGt3iAhkvh8Zj1TuvTMWV2v"
 )
 
 func open(t *testing.T) (*Store, string) {
