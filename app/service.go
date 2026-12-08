@@ -34,6 +34,8 @@ type WalletView struct {
 	Sync        syncState `json:"sync"`
 	Transfers   int       `json:"transfers"`
 	Contacts    int       `json:"counterparties"`
+	// Partial is set when the wallet had more transfers than were read.
+	Partial bool `json:"partial"`
 }
 
 // ContactView is a contact as pages show it.
@@ -89,7 +91,7 @@ func (m *Midsight) State() State {
 	for _, w := range d.Wallets {
 		v := WalletView{Address: w.Address, Short: addr.Short(w.Address), Name: w.Name, Fingerprint: a.fingerprint(w.Address), Sync: a.syncStatus(w.Address)}
 		if h := a.store.History(w.Address); h != nil {
-			v.Transfers, v.Contacts = h.Transfers, len(h.Counterparties)
+			v.Transfers, v.Contacts, v.Partial = h.Transfers, len(h.Counterparties), !h.Complete
 		}
 		s.Wallets = append(s.Wallets, v)
 	}

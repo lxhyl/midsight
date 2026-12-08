@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Midsight, events, type Check, type CheckRecordView, type Scan, type State } from "./mygo";
 import { Setup } from "./setup";
-import { Address, Attempts, Button, Empty, Failure, Fingerprint, firstEmoji, Icon, LevelIcon, Mark, Spinner, Toggle, VerdictCard, ago, money, report } from "./ui";
+import { Address, Attempts, Button, Empty, Failure, Fingerprint, firstEmoji, Icon, LevelIcon, Mark, Spinner, Toggle, VerdictCard, ago, fail, money, report } from "./ui";
 
 const views = [
   { id: "check", label: "Check an address", icon: "search" },
@@ -170,8 +170,21 @@ function ActivityView() {
   const [records] = useState$<CheckRecordView[]>(() => Midsight.history());
   const [recent] = useState$<Check[]>(() => Midsight.recent());
   const [open, setOpen] = useState<string | null>(null);
+  const [again, setAgain] = useState<Check | null>(null);
+  const [checking, setChecking] = useState(false);
   if (!records) return null;
-  const detail = open ? recent?.find((c) => c.address === open) : null;
+  // This session's checks keep their details; older ones can be checked again.
+  const detail = open ? (recent?.find((c) => c.address === open) ?? (again?.address === open ? again : null)) : null;
+  async function checkAgain(address: string) {
+    setChecking(true);
+    try {
+      setAgain(await Midsight.check(address));
+    } catch (err) {
+      fail(err);
+    } finally {
+      setChecking(false);
+    }
+  }
   return (
     <div class="view">
       <Title title="Activity" sub="Every address you copied, and what Midsight said. Kept on this computer only.">
@@ -196,9 +209,15 @@ function ActivityView() {
                 <Fingerprint value={r.fingerprint} />
                 <time>{ago(r.at)}</time>
               </button>
-              {open === r.address && detail && (
+              {open === r.address && (
                 <div class="row-detail">
-                  <VerdictCard c={detail} />
+                  {detail ? (
+                    <VerdictCard c={detail} />
+                  ) : (
+                    <Button icon="search" disabled={checking} onClick={() => checkAgain(r.address)}>
+                      {checking ? "Checking…" : "Check again"}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -348,7 +367,7 @@ function WalletsView({ state }: { state: State }) {
                 ) : w.sync.error ? (
                   <span class="error">{w.sync.error}</span>
                 ) : (
-                  `${w.transfers} transfers · ${w.counterparties} addresses · ${ago(w.sync.updatedAt)}`
+                  `${w.transfers}${w.partial ? "+" : ""} transfers · ${w.counterparties} addresses · ${ago(w.sync.updatedAt)}`
                 )}
               </span>
               {state.wallets.length > 1 && (

@@ -196,6 +196,8 @@ export interface WalletView {
   sync: SyncState;
   transfers: number;
   counterparties: number;
+  /** Partial is set when the wallet had more transfers than were read. */
+  partial: boolean;
 }
 
 // ---- Services ----
