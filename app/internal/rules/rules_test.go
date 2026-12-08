@@ -199,3 +199,62 @@ func TestToken(t *testing.T) {
 		t.Errorf("the forged SOL token: %+v", v)
 	}
 }
+
+// A poisoner who sends a few cents instead of dust must not make the
+// address the user really paid look like the imitation.
+func TestCentsAreNotATrustedSender(t *testing.T) {
+	real := cp(gateReal, "out", "2025-11-17T10:30:30Z", f(9.98), false)
+	real.Out.Count, real.Out.USD = 1, 9.98
+	fake := cp(gateFake, "in", "2025-11-17T10:30:42Z", f(0.02), false)
+	fake.In.Count, fake.In.USD = 1, 0.02
+	h := &api.History{Wallet: gateVictim, Counterparties: []api.Counterparty{fake, real}}
+	in := Input{Wallets: []Entry{{gateVictim, "Main"}}, Histories: []*api.History{h}}
+
+	in.Address = gateReal
+	if v := judge(t, in); v.Level != OK || v.Rule != "R2" {
+		t.Errorf("the paid address: %+v", v)
+	}
+	in.Address = gateFake
+	if v := judge(t, in); v.Level != Block || v.Rule != "R3" || v.Similar != gateReal {
+		t.Errorf("the lookalike that sent cents: %+v", v)
+	}
+	// A dollar or more is a real sender, and its lookalikes are suspect.
+	h.Counterparties[0].In.USD = 5
+	in.Address = gateReal
+	if v := judge(t, in); v.Level != Block || v.Rule != "R3" {
+		t.Errorf("paid address beside a $5 sender: %+v", v)
+	}
+}
+
+// Someone whose first transfer was a token with no price is blocked by
+// R4 until the user saves them; a saved lookalike stays blocked.
+func TestSavedContactOverridesDustFirst(t *testing.T) {
+	friend := cp(other, "in", "2025-11-01T10:00:00Z", nil, true)
+	friend.In.Count, friend.In.Dust = 1, 1
+	friend.Out.Count, friend.Out.USD = 5, 2500
+	h := &api.History{Wallet: gateVictim, Counterparties: []api.Counterparty{friend}}
+	in := Input{Address: other, Wallets: []Entry{{gateVictim, "Main"}}, Histories: []*api.History{h}}
+	if v := judge(t, in); v.Rule != "R4" {
+		t.Errorf("unsaved: %+v", v)
+	}
+	in.Contacts = []Entry{{other, "Friend"}}
+	if v := judge(t, in); v.Level != OK || v.Rule != "R2" || v.Name != "Friend" {
+		t.Errorf("saved: %+v", v)
+	}
+
+	g := Input{Address: gateFake, Wallets: []Entry{{gateVictim, "Main"}}, Histories: []*api.History{gateHistory()}, Contacts: []Entry{{gateFake, "Gate deposit"}}}
+	if v := judge(t, g); v.Level != Block || v.Rule != "R4" {
+		t.Errorf("saved lookalike: %+v", v)
+	}
+}
+
+func TestImitates(t *testing.T) {
+	in := Input{Address: gateFake, Contacts: []Entry{{gateReal, "Gate deposit"}}}
+	if name, p, s, ok := Imitates(in); !ok || name != "Gate deposit" || p != 4 || s != 5 {
+		t.Errorf("lookalike of a contact: %q %d %d %v", name, p, s, ok)
+	}
+	in.Address = gateReal
+	if _, _, _, ok := Imitates(in); ok {
+		t.Error("an address imitates itself")
+	}
+}

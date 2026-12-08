@@ -91,14 +91,30 @@ func find(in Input, a string) []seen {
 	return out
 }
 
+// ReceivedFloor is how much an address that only ever sent the wallet
+// money must have sent, in USD, before its lookalikes count as suspect.
+// Below it, a poisoner could send a few cents instead of dust and make
+// the address the user really pays look like the imitation.
+const ReceivedFloor = 1.0
+
 // real reports whether a counterparty is genuine: the wallet paid it in
-// a token with a price, or it first sent the wallet more than dust. A
-// lookalike of a genuine counterparty is suspect.
+// a token with a price, or it first sent the wallet more than dust and at
+// least ReceivedFloor in all. A lookalike of a genuine counterparty is
+// suspect.
 func real(c api.Counterparty) bool {
 	if c.Paid() > 0 && !(c.First.Direction == "in" && c.First.Dust) {
 		return true
 	}
-	return c.First.Direction == "in" && !c.First.Dust
+	return c.First.Direction == "in" && !c.First.Dust && c.In.USD >= ReceivedFloor
+}
+
+func isContact(in Input, a string) bool {
+	for _, c := range in.Contacts {
+		if c.Address == a {
+			return true
+		}
+	}
+	return false
 }
 
 func usd(v float64) string {
@@ -191,6 +207,14 @@ func lookalike(in Input, a string) (candidate, int, int, bool) {
 	return best, bp, bs, bp > 0
 }
 
+// Imitates returns what in.Address looks like among the addresses the
+// user knows, other than itself: the name it would be blocked as, and how
+// many characters match at each end.
+func Imitates(in Input) (name string, prefix, suffix int, ok bool) {
+	c, p, s, ok := lookalike(in, in.Address)
+	return lowerFirst(c.name), p, s, ok
+}
+
 func sameEnds(p, s int) string {
 	return fmt.Sprintf("Same first %d and last %d characters, different middle", p, s)
 }
@@ -231,8 +255,9 @@ func Judge(in Input) Verdict {
 	// R4 and R5: what the history says about this very address.
 	for _, sn := range find(in, a) {
 		c := sn.c
-		// R4: it first reached the wallet as dust.
-		if c.First.Direction == "in" && c.First.Dust {
+		// R4: it first reached the wallet as dust. Saving it in the address
+		// book overrides that, unless it imitates another address.
+		if c.First.Direction == "in" && c.First.Dust && (isLook || !isContact(in, a)) {
 			ev := []string{fmt.Sprintf("First seen %s, sending you dust (%s)", day(c.First.At), dustAmount(c.First.USD))}
 			ev = append(ev, lookEvidence()...)
 			ev = append(ev, forgedEvidence(c)...)
