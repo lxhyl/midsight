@@ -343,6 +343,23 @@ func (m *Midsight) DismissAlert() {
 	})
 }
 
+// FitAlert makes the warning window tall enough for its page, which needs
+// height pixels. It only grows, up to alertMaxHeight, and stays centered.
+func (m *Midsight) FitAlert(height int) {
+	mygo.RunOnMain(func() {
+		w := m.a.alert
+		if w == nil {
+			return
+		}
+		h := min(max(height, alertHeight), alertMaxHeight)
+		if _, cur := w.ContentSize(); cur >= h {
+			return
+		}
+		w.SetContentSize(alertWidth, h)
+		w.Center()
+	})
+}
+
 // OpenExplorer shows an address on Solscan, in the browser.
 func (m *Midsight) OpenExplorer(address string) error {
 	a, ok := addr.Parse(address)

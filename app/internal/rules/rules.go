@@ -330,7 +330,11 @@ func forgedEvidence(c api.Counterparty) []string {
 	if c.Out.Delegated == 0 {
 		return nil
 	}
-	ev := []string{fmt.Sprintf("%d \"payments\" to it in %s, a token whose delegate can move it out of your wallet without your signature", c.Out.Delegated, tokenNames(c))}
+	payments := fmt.Sprintf("%d \"payments\"", c.Out.Delegated)
+	if c.Out.Delegated == 1 {
+		payments = `A "payment"`
+	}
+	ev := []string{fmt.Sprintf("%s to it in %s, a token whose delegate can move it out of your wallet without your signature", payments, tokenNames(c))}
 	if odd := oddSymbols(c); odd != "" {
 		ev = append(ev, fmt.Sprintf("The token's symbol %q uses lookalike letters", odd))
 	}

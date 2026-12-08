@@ -258,3 +258,15 @@ func TestImitates(t *testing.T) {
 		t.Error("an address imitates itself")
 	}
 }
+
+func TestForgedEvidenceCountsPayments(t *testing.T) {
+	c := cp(cdcFake, "in", "2025-12-03T18:37:11Z", f(0.0007), true)
+	c.Out.Delegated = 1
+	if ev := forgedEvidence(c); len(ev) == 0 || !strings.HasPrefix(ev[0], `A "payment" to it in `) {
+		t.Fatalf("one payment: %q", ev)
+	}
+	c.Out.Delegated = 2
+	if ev := forgedEvidence(c); len(ev) == 0 || !strings.HasPrefix(ev[0], `2 "payments" to it in `) {
+		t.Fatalf("two payments: %q", ev)
+	}
+}

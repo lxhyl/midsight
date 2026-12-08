@@ -226,6 +226,11 @@ export const Midsight = {
   eraseAll: bind<[], void>("Midsight.EraseAll", () => []),
   /** FinishSetup ends first-run setup. */
   finishSetup: bind<[], void>("Midsight.FinishSetup", () => []),
+  /**
+   * FitAlert makes the warning window tall enough for its page, which needs
+   * height pixels. It only grows, up to alertMaxHeight, and stays centered.
+   */
+  fitAlert: bind<[number], void>("Midsight.FitAlert", (height: number) => [height]),
   /** History returns the saved checks, newest first. */
   history: bind<[], CheckRecordView[]>("Midsight.History", () => []),
   /** ImportContacts saves addresses found in the wallets' histories. */

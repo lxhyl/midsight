@@ -115,6 +115,14 @@ func (a *app) setAlert(on bool) {
 	}
 }
 
+// The warning window's size. It grows taller, up to alertMaxHeight, when
+// its page needs it (FitAlert).
+const (
+	alertWidth     = 600
+	alertHeight    = 520
+	alertMaxHeight = 800
+)
+
 // showAlert opens the very prominent warning: a window above all others in
 // the middle of the screen. Pages read the check it shows from Alert().
 func (a *app) showAlert() {
@@ -127,8 +135,8 @@ func (a *app) showAlert() {
 	a.alert = mygo.NewWindow(mygo.WindowOptions{
 		Title:             "Midsight warning",
 		URL:               "/?view=alert",
-		Width:             600,
-		Height:            520,
+		Width:             alertWidth,
+		Height:            alertHeight,
 		AlwaysOnTop:       true,
 		DisableResize:     true,
 		DisableMinimize:   true,
