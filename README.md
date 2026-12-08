@@ -20,16 +20,51 @@ Address poisoning works like this. Right after you pay someone, a bot sends you 
 
 Midsight catches both before the paste.
 
-## Get it
+## Build it yourself (recommended)
+
+All of Midsight is in this repository: the app, the Worker it gets data from, and the site. Building your own means the app you run is the code you can read, and the addresses you check go to a Worker you deploy, or straight to CoinGecko.
+
+You need Go 1.27.4 or later, [Bun](https://bun.sh), on macOS the Xcode command line tools, and a CoinGecko Pro API key (Analyst plan or higher: wallet transfers are a paid on-chain endpoint). For the Worker, a free Cloudflare account.
+
+### 1. Deploy your own Worker
+
+```sh
+cd worker
+bun install
+bunx wrangler login
+bunx wrangler secret put COINGECKO_API_KEY --env self   # paste the key; Cloudflare stores it, no file holds it
+bunx wrangler deploy --env self                          # prints https://midsight.<your-subdomain>.workers.dev
+curl https://midsight.<your-subdomain>.workers.dev/v1/health
+```
+
+`--env self` deploys a Worker named `midsight` on your workers.dev subdomain, with the same rate limits as midsight.app's (`worker/wrangler.jsonc`).
+
+### 2. Build the app for your Worker
+
+```sh
+cd app
+bun install
+export MYGO_LDFLAGS="-X github.com/WatchPugDao/midsight/app/internal/api.DefaultBase=https://midsight.<your-subdomain>.workers.dev"
+bunx mygo build -platform darwin/arm64 -sign - -skip-notarize -skip-dmg   # build.noindex/darwin-arm64/Midsight.app
+bunx mygo build -platform windows/amd64 -skip-installer                   # build.noindex/windows-amd64/Midsight.exe
+```
+
+Both run on a Mac; the Windows one is cross-compiled. `-sign -` signs the app ad hoc, without a Developer ID, which is enough to run it on the Mac that built it. Move it to Applications and open it. Settings › About shows the Worker it talks to.
+
+### Or skip the Worker
+
+In Settings, turn on **Use my own CoinGecko API key**. The app then calls CoinGecko and Solana RPC itself, with the same logic in Go (`app/internal/direct`), and nothing goes to any Worker. The key is kept in the Keychain or Credential Manager.
+
+## Prebuilt downloads
 
 - **macOS** 12 or later, Apple silicon and Intel: [midsight-0.2.2.dmg](https://midsight.app/download/midsight-0.2.2.dmg). Signed with a Developer ID and notarized.
 - **Windows** x64, tested on Windows 11: [midsight-setup-0.2.2-amd64.exe](https://midsight.app/download/midsight-setup-0.2.2-amd64.exe). It is not code-signed, so SmartScreen asks first: choose *More info*, then *Run anyway*.
 
-SHA-256 sums are at [midsight.app/download/SHA256SUMS](https://midsight.app/download/SHA256SUMS).
+SHA-256 sums are at [midsight.app/download/SHA256SUMS](https://midsight.app/download/SHA256SUMS). These builds use midsight.app's Worker, at `api.midsight.app`.
 
 On first run Midsight asks for your wallet address (only the address) and reads its last 90 days of transfers. Then copy any Solana address anywhere. A quiet notification says what it is, and when it is not what it looks like, a warning window opens above everything else.
 
-### Try it with the Crypto.com case
+## Try it with the Crypto.com case
 
 1. In the address book, add `HJ7fn4kcgekayxSSD5gEMp6d8tzgDQ4WoBvJsfsBrYEz` as "Crypto.com deposit".
 2. Copy `HJ7f9habMFyy1H8ZMMoQzHQ4vC48Z3ZPkTpawsfBrYEz`, the lookalike that took 1,176.73 SOL. Midsight stops it.
@@ -53,18 +88,24 @@ The rules run in the app, in Go (`app/internal/rules`), in this order:
 
 Every address also gets a fingerprint of four emoji, keyed by a secret that never leaves your computer. An attacker can match an address's ends, but not its fingerprint.
 
+## Privacy
+
+- Midsight looks at what you copy only to find a Solana address (`app/internal/guard`). Anything longer than 100 characters, or not exactly one address, is dropped at once: not stored, logged or sent. What password managers mark as private is not read at all. Paused, Midsight reads nothing you copy.
+- It never changes what you copy, never sees a key, and cannot move funds.
+- What leaves your computer: a copied address, to be checked, and your own wallet addresses, to read their history. They go to the Worker over https, or with your own key straight to CoinGecko and Solana RPC.
+- The Worker keeps no invocation logs or traces, and its own logs carry no addresses (`worker/wrangler.jsonc`).
+- Saved addresses, names and checks stay in a file on your computer. Fingerprints are made with a key that never leaves your computer.
+
 ## How the CoinGecko API is used
 
-All the data comes from CoinGecko's on-chain API, through our Worker (`worker/`, at `api.midsight.app`). The Worker holds the key and caches answers for 60 seconds.
+All the data comes from CoinGecko's on-chain API, through the Worker (`worker/`: yours, or midsight.app's at `api.midsight.app`). The Worker holds the key; midsight.app's caches answers for 60 seconds.
 
 - `GET /onchain/networks/solana/wallets/{wallet}/transfers`: your wallet's last 90 days of transfers, which tell the addresses you really paid apart from the ones that sent you dust first. A copied address's last 30 days show whether it is new and whether it sends dust to many wallets.
 - `GET /onchain/simple/networks/solana/token_price/{tokens}`: USD values, which tell dust and payments in worthless tokens apart from real ones.
 - `GET /onchain/networks/solana/tokens/{mint}` and `/tokens/{mint}/info`: the token card (price, liquidity, top pools, holders, GeckoTerminal score, honeypot flag, authorities).
 - `GET /onchain/networks/solana/pools/{address}`: whether a copied address is a liquidity pool.
 
-In Settings you can use your own CoinGecko Pro key instead (Analyst plan or higher, for wallet transfers). The key is kept in the Keychain or Credential Manager. The app then calls CoinGecko directly with the same logic in Go (`app/internal/direct`), and nothing goes to the Worker.
-
-Data by CoinGecko API.
+Data provided by [CoinGecko](https://www.coingecko.com/en/api?utm_source=midsight&utm_medium=referral).
 
 ## How Solana is used
 
@@ -73,39 +114,26 @@ Data by CoinGecko API.
 - `getMultipleAccounts` reads the tokens used in "payments" that have no price. A Token-2022 permanent delegate other than you means the payment was forged, not signed by you.
 - RPC goes to PublicNode's free endpoint.
 
-## Build from source
-
-Needs Go 1.27.4 or later, [Bun](https://bun.sh), and on macOS the Xcode command line tools.
-
-```sh
-cd app
-bun install
-bun run dev                      # Midsight Dev, against api.midsight.app
-```
-
-An unsigned app, without a Developer ID:
-
-```sh
-cd app
-bunx mygo build -platform darwin/arm64 -sign - -skip-notarize -skip-dmg   # build.noindex/darwin-arm64/Midsight.app
-bunx mygo build -platform windows/amd64 -skip-installer                   # build.noindex/windows-amd64/Midsight.exe
-```
-
-Release builds, from the repo root: `make mac` (universal, signed and notarized; needs a Developer ID and a notarytool profile) and `make windows` (NSIS installer; `brew install makensis`).
-
-The Worker, with your own CoinGecko Pro key:
+## Development
 
 ```sh
 cd worker
-cp .dev.vars.example .dev.vars   # put the key in .dev.vars
+cp .dev.vars.example .dev.vars   # put your CoinGecko key in .dev.vars, which git ignores
 bun install
 bun run dev                      # http://127.0.0.1:8797
-# then start the app with MIDSIGHT_API=http://127.0.0.1:8797 bun run dev
 ```
+
+```sh
+cd app
+bun install
+MIDSIGHT_API=http://127.0.0.1:8797 bun run dev   # Midsight Dev, against the local Worker
+```
+
+Without `MIDSIGHT_API`, `bun run dev` uses the Worker the build names (`api.midsight.app` by default). It only accepts https, or http on this computer.
 
 Tests: `make check` (go vet, go test, tsc) and `cd worker && bun run test`.
 
-The site is in `web/` (see `web/README.md`). `.env.example` is for its data script.
+midsight.app's release builds, from the repo root: `make mac` (universal, signed and notarized; needs a Developer ID and a notarytool profile) and `make windows` (NSIS installer; `brew install makensis`). The site is in `web/` (see `web/README.md`); `.env.example` is for its data script.
 
 ## Layout
 
