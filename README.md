@@ -43,7 +43,12 @@ To see it catch the Crypto.com case:
 
 All of Midsight is in this repository: the app, the Worker it gets data from, and the site. Building your own means the app you run is the code you can read, and the addresses you check go to a Worker you deploy, or straight to CoinGecko.
 
-You need Go 1.27.4 or later, [Bun](https://bun.sh), on macOS the Xcode command line tools, and a CoinGecko Pro API key (Analyst plan or higher: wallet transfers are a paid on-chain endpoint). For the Worker, a free Cloudflare account.
+You need Go 1.27.4 or later, [Bun](https://bun.sh), on macOS the Xcode command line tools, and a CoinGecko Pro API key (Analyst plan or higher: wallet transfers are a paid on-chain endpoint). For the Worker, a free Cloudflare account. Each step starts from the repository's root:
+
+```sh
+git clone https://github.com/lxhyl/midsight
+cd midsight
+```
 
 ### 1. Deploy your own Worker
 
