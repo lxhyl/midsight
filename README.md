@@ -26,8 +26,8 @@ Midsight catches both before the paste.
 
 The quickest way to try Midsight. These builds get their data from our hosted Worker, `api.midsight.app`, and exist for the hackathon; for real use, build your own (below).
 
-- **macOS** 12 or later, Apple silicon and Intel: [midsight-0.2.2.dmg](https://midsight.app/download/midsight-0.2.2.dmg). Signed with a Developer ID and notarized.
-- **Windows** x64, tested on Windows 11: [midsight-setup-0.2.2-amd64.exe](https://midsight.app/download/midsight-setup-0.2.2-amd64.exe). It is not code-signed, so SmartScreen asks first: choose *More info*, then *Run anyway*.
+- **macOS** 12 or later, Apple silicon and Intel: [midsight-0.2.3.dmg](https://midsight.app/download/midsight-0.2.3.dmg). Signed with a Developer ID and notarized.
+- **Windows** x64, tested on Windows 11: [midsight-setup-0.2.3-amd64.exe](https://midsight.app/download/midsight-setup-0.2.3-amd64.exe). It is not code-signed, so SmartScreen asks first: choose *More info*, then *Run anyway*.
 
 SHA-256 sums are at [midsight.app/download/SHA256SUMS](https://midsight.app/download/SHA256SUMS).
 

@@ -3,7 +3,7 @@ import { defineConfig } from "mygo-cli";
 export default defineConfig({
   name: "Midsight",
   identifier: "com.watchpugdao.midsight",
-  version: "0.2.2",
+  version: "0.2.3",
   copyright: "© 2026 WatchPugDao",
   publisher: "WatchPugDao",
   // `mygo dev` runs devCommand and loads devUrl; `mygo build` runs
