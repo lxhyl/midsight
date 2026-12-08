@@ -115,7 +115,7 @@ export function Panel() {
           </button>
         </nav>
         <p class="attribution">
-          Reads the clipboard, never writes it · Data by{" "}
+          Reads the clipboard, never writes it · Data provided by{" "}
           <a href="#" onClick={(e) => (e.preventDefault(), Midsight.openLink("coingecko"))}>
             CoinGecko
           </a>

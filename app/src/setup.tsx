@@ -49,7 +49,7 @@ function Welcome({ next }: { next: () => void }) {
         <div>
           <Icon name="coin" size={20} />
           <strong>Tokens checked</strong>
-          <span>Market and risk data by CoinGecko</span>
+          <span>Data provided by CoinGecko</span>
         </div>
       </div>
       <p class="fine">Midsight only reads the clipboard. It never writes to it, never sees a key, and cannot move funds.</p>

@@ -325,7 +325,7 @@ func (m *Midsight) OpenExplorer(address string) error {
 func (m *Midsight) OpenLink(which string) error {
 	links := map[string]string{
 		"site":      "https://midsight.app",
-		"coingecko": "https://www.coingecko.com/en/api",
+		"coingecko": "https://www.coingecko.com/en/api?utm_source=midsight&utm_medium=referral",
 		"privacy":   "https://midsight.app/#privacy",
 	}
 	u, ok := links[which]

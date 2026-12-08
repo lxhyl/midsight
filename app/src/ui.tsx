@@ -325,7 +325,13 @@ export function TokenCard({ t }: { t: Token }) {
             <Chip bad label={e.replace(/([A-Z])/g, " $1").toLowerCase()} />
           ))}
       </div>
-      <div class="source">Market data by CoinGecko · authorities read from Solana</div>
+      <div class="source">
+        Data provided by{" "}
+        <a href="#" onClick={(e) => (e.preventDefault(), Midsight.openLink("coingecko"))}>
+          CoinGecko
+        </a>{" "}
+        · authorities read from Solana
+      </div>
     </div>
   );
 }

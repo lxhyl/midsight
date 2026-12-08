@@ -524,7 +524,7 @@ function SettingsView({ state }: { state: State }) {
             </a>
           </p>
           <p class="muted">
-            {state.local ? "CoinGecko" : "Server"} {online === null ? "…" : online ? "online" : "unreachable"} · Data by{" "}
+            {state.local ? "CoinGecko" : "Server"} {online === null ? "…" : online ? "online" : "unreachable"} · Data provided by{" "}
             <a href="#" onClick={(e) => (e.preventDefault(), Midsight.openLink("coingecko"))}>
               CoinGecko
             </a>{" "}

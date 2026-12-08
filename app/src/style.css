@@ -724,7 +724,7 @@ input {
 }
 .source {
   font-size: 11px;
-  color: var(--faint);
+  color: var(--graphite);
 }
 
 /* ---- Panel ---- */
@@ -868,7 +868,7 @@ input {
 .attribution {
   text-align: center;
   font-size: 10.5px;
-  color: var(--faint);
+  color: var(--graphite);
 }
 
 /* ---- Warning window ---- */

@@ -112,8 +112,11 @@ func (a *app) setAlert(on bool) {
 // showAlert opens the very prominent warning: a window above all others in
 // the middle of the screen. Pages read the check it shows from Alert().
 func (a *app) showAlert() {
-	if a.alert != nil {
-		a.alert.Close()
+	// The old window's close handler runs inside Close; with a.alert cleared
+	// first, it leaves the tray red for the new warning.
+	if old := a.alert; old != nil {
+		a.alert = nil
+		old.Close()
 	}
 	a.alert = mygo.NewWindow(mygo.WindowOptions{
 		Title:             "Midsight warning",
