@@ -6,12 +6,12 @@ It is a menu bar app for macOS and a tray app for Windows, built for the Long Ta
 
 [midsight.app](https://midsight.app) · [Try the hackathon build](#try-it-hackathon-trial-build) · [Build it yourself](#build-it-yourself-recommended-for-real-use) · [How CoinGecko's API is used](#how-the-coingecko-api-is-used) · [How Solana is used](#how-solana-is-used)
 
-![A lookalike stopped: it first reached the wallet as dust, and a "payment" to it was forged in a token someone else controls](web/src/img/alert-poisoned.webp)
+![The Crypto.com case, stopped: same first 4 and last 5 characters, different middle](web/src/img/alert-lookalike.webp)
 
 | | |
 |---|---|
-| ![The Crypto.com case: same first 4 and last 5 characters, different middle](web/src/img/alert-lookalike.webp) | ![The clipboard was changed after the copy](web/src/img/alert-hijack.webp) |
-| ![A token's address, with CoinGecko's data](web/src/img/token-check.webp) | ![Address book](web/src/img/address-book.webp) |
+| ![The clipboard was changed after the copy](web/src/img/alert-hijack.webp) | ![A token's address, with CoinGecko's data](web/src/img/token-check.webp) |
+| ![Address book](web/src/img/address-book.webp) | |
 
 ## Why
 

@@ -15,7 +15,6 @@ const SRGB = '/System/Library/ColorSync/Profiles/sRGB Profile.icc';
 // white: flatten on white (the panel's glass is translucent)
 const SHOTS = [
   { src: 'alert-lookalike.png', out: 'alert-lookalike.webp', width: 1200 },
-  { src: 'alert-poisoned.png', out: 'alert-poisoned.webp', width: 1200 },
   { src: 'alert-hijack.png', out: 'alert-hijack.webp', width: 1200 },
   { src: 'panel-token.png', out: 'token-check.webp', crop: [0, 0, 760, 1182], width: 760, white: true },
   { src: 'address-book.png', out: 'address-book.webp', crop: [600, 150, 1430, 646], width: 1430 },
