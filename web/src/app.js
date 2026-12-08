@@ -254,7 +254,7 @@ function judge(kind) {
         ...(TOKEN.freeze_authority ? ["Holders' tokens can be frozen (freeze authority is set)"] : []),
       ] };
     case 'clipper': return { level: 'block', title: 'Your clipboard was changed',
-      detail: 'You copied one address, and 600ms later the clipboard held another that only looks like it. Something on this computer may be swapping addresses.',
+      detail: 'You copied one address, and 700ms later the clipboard held another that only looks like it. Something on this computer may be swapping addresses.',
       addr: FAKE, top: 'On your clipboard now', similar: REAL, similarName: 'What you copied',
       evidence: [`Same first ${LP} and last ${LS} characters, different middle`, 'Do not paste it. Scan this computer for malware before you send anything.'] };
   }
@@ -292,7 +292,7 @@ function tokenHTML() {
       ${TOKEN.permanent_delegate ? '<span class="chip bad">Permanent delegate</span>' : ''}
       ${TOKEN.program.startsWith('TokenzQd') ? '<span class="chip">Token-2022</span>' : ''}
     </div>
-    <div class="source">Market data by CoinGecko · authorities read from Solana</div>
+    <div class="source">Data provided by CoinGecko · authorities read from Solana</div>
   </div>`;
 }
 
@@ -309,7 +309,7 @@ async function cardHTML(v) {
 }
 
 async function alertHTML(v) {
-  return `<div class="alert-win" role="alertdialog" aria-modal="true" aria-labelledby="alert-title" aria-describedby="alert-detail">
+  return `<div class="alert-win" role="alertdialog" aria-labelledby="alert-title" aria-describedby="alert-detail">
     <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
     <header class="alert-head">
       <span class="alert-icon">${icon(ICONS.block)}</span>
@@ -403,7 +403,7 @@ desk.addEventListener('click', async ev => {
   if (kind === 'real' && clipper.checked) {
     clipper.checked = false;
     await check('real');
-    setTimeout(() => check('clipper'), 600);
+    setTimeout(() => check('clipper'), 700);
     return;
   }
   await check(kind);
@@ -425,6 +425,7 @@ function getLinks() {
       a.href = file.getAttribute('href');
       a.setAttribute('download', '');
       a.title = file.textContent.trim();
+      if (a.closest('.ctas')) a.textContent = os === 'mac' ? 'Get Midsight for Mac' : 'Get Midsight for Windows';
     } else {
       a.href = '#get';
       a.removeAttribute('download');

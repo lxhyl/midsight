@@ -27,7 +27,7 @@ const assets = [['/styles.css"', `/styles.css?v=${v('styles.css')}"`], ['/app.js
   if (!existsSync(dl + 'SHA256SUMS')) throw new Error('web/src/download/ needs the .dmg, the .exe and SHA256SUMS (see README)');
   const sums = Object.fromEntries(readFileSync(dl + 'SHA256SUMS', 'utf8').split('\n')
     .map(l => l.trim().match(/^([0-9a-fA-F]{64})\s+\*?(\S+)$/)).filter(Boolean).map(m => [m[2], m[1].toLowerCase()]));
-  const linked = [...new Set([...readFileSync(dist + 'index.html', 'utf8').matchAll(/href="\/download\/([^"]+)"/g)].map(m => m[1]))];
+  const linked = [...new Set([...readFileSync(dist + 'index.html', 'utf8').matchAll(/href="\/download\/([^"]+)"/g)].map(m => m[1]))].filter(f => f !== 'SHA256SUMS');
   const mac = linked.filter(f => /^midsight-\d+\.\d+\.\d+\.dmg$/.test(f)), win = linked.filter(f => /^midsight-setup-\d+\.\d+\.\d+-amd64\.exe$/.test(f));
   if (mac.length !== 1 || win.length !== 1 || linked.length !== 2) throw new Error(`index.html must link one .dmg and one .exe in /download/, found: ${linked.join(' ') || 'none'}`);
   const version = mac[0].match(/\d+\.\d+\.\d+/)[0];

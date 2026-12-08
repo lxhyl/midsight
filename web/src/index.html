@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://midsight.app/">
+<link rel="canonical" href="https://midsight.app/">
 <meta property="og:title" content="Midsight: ends match, middles don't">
 <meta property="og:description" content="Checks every Solana address you copy, and stops lookalikes before you paste.">
 <meta property="og:image" content="https://midsight.app/og.png">
@@ -37,7 +38,7 @@
   <div class="wrap top-in">
     <a class="brand" href="/" aria-label="Midsight home"><svg class="brand-mark"><use href="#mark"/></svg>Midsight</a>
     <nav class="nav" aria-label="Sections">
-      <a href="#how">How it works</a>
+      <a href="#how">Address poisoning</a>
       <a href="#features">Features</a>
       <a href="#try">Try it</a>
       <a href="#privacy">Privacy</a>
@@ -51,7 +52,7 @@
 <section class="hero">
   <div class="wrap hero-copy">
     <h1>Ends match.<br>Middles don’t.</h1>
-    <p class="lead">Midsight checks every Solana address you copy. When one only looks like an address you know, it stops you before you paste.</p>
+    <p class="lead">Midsight checks every Solana address you copy, on Mac and Windows. When one only looks like an address you know, it stops you before you paste.</p>
     <div class="ctas">
       <a class="btn primary lg" href="#try">Try it on a real case</a>
       <a class="btn subtle lg" href="/download/midsight-0.2.2.dmg" download data-get>Get Midsight</a>
@@ -82,6 +83,7 @@
       <div><strong>7 days</strong><span>from the dust to the wrong payment, median</span></div>
       <div class="bad"><strong>$940,106</strong><span>sent to lookalikes, counting only 1,104 wallets</span></div>
     </div>
+    <p class="sources">Figures from <a href="https://bitquery.io/investigations/address-poisoning-solana" rel="noopener">Bitquery</a>, Oct 2025 to Oct 2026. Case data provided by <a href="https://www.coingecko.com/en/api?utm_source=midsight&amp;utm_medium=referral" rel="noopener">CoinGecko</a>.</p>
   </div>
 </section>
 
@@ -93,7 +95,7 @@
 
     <div class="feature">
       <div class="f-text">
-        <span class="f-icon"><svg><use href="#i-shield"/></svg></span>
+        <span class="f-icon" aria-hidden="true"><svg><use href="#i-shield"/></svg></span>
         <h3>Stops a lookalike before you paste</h3>
         <p>You copy what looks like your Crypto.com deposit address. The ends match, the middle doesn't, and Midsight shows you where.</p>
       </div>
@@ -102,7 +104,7 @@
 
     <div class="feature flip">
       <div class="f-text">
-        <span class="f-icon bad"><svg><use href="#i-activity"/></svg></span>
+        <span class="f-icon bad" aria-hidden="true"><svg><use href="#i-activity"/></svg></span>
         <h3>Catches clipboard hijacks</h3>
         <p>If something on your computer swaps the address you copied for a lookalike, Midsight sees the swap and tells you not to paste.</p>
       </div>
@@ -111,17 +113,17 @@
 
     <div class="feature">
       <div class="f-text">
-        <span class="f-icon"><svg><use href="#i-coin"/></svg></span>
+        <span class="f-icon" aria-hidden="true"><svg><use href="#i-coin"/></svg></span>
         <h3>Checks tokens with CoinGecko</h3>
         <p>Copy a token's address and see its price, liquidity, pools and holders, and whether someone can mint, freeze or move it.</p>
-        <p class="f-note"><a href="https://www.coingecko.com/en/api" rel="noopener">Data by CoinGecko</a></p>
+        <p class="f-note">Data provided by <a href="https://www.coingecko.com/en/api?utm_source=midsight&amp;utm_medium=referral" rel="noopener">CoinGecko</a></p>
       </div>
       <div class="f-media"><img class="shot crop" src="/img/token-check.webp" width="704" height="523" loading="lazy" alt="Token check for $WIF, dogwifhat: on CoinGecko, price $0.135, liquidity $2.6M, 24h volume $294.2K, oldest top pool Nov 21, 2023, top 10 holders 45%, GT score 84, fixed supply, no freeze."></div>
     </div>
 
     <div class="feature flip">
       <div class="f-text">
-        <span class="f-icon"><svg><use href="#i-book"/></svg></span>
+        <span class="f-icon" aria-hidden="true"><svg><use href="#i-book"/></svg></span>
         <h3>Knows who you pay</h3>
         <p>Your wallet's history and your address book are what lookalikes are checked against. Each address gets four emoji that only your computer shows.</p>
       </div>
@@ -167,7 +169,7 @@
               <span><svg><use href="#i-activity"/></svg>Activity</span>
               <span><svg><use href="#i-gear"/></svg>Settings</span>
             </div>
-            <p class="attribution">Data by CoinGecko</p>
+            <p class="attribution">Data provided by CoinGecko</p>
           </footer>
         </div>
       </div>
@@ -191,10 +193,10 @@
       <p>Midsight never sees a key and cannot move funds.</p>
     </div>
     <ul class="privacy">
-      <li><svg><use href="#i-shield"/></svg><p><strong>Read only.</strong> Midsight never writes to the clipboard.</p></li>
-      <li><svg><use href="#i-shield"/></svg><p><strong>Password managers are skipped.</strong> Content they mark as private is not read at all.</p></li>
-      <li><svg><use href="#i-shield"/></svg><p><strong>Only an exact address is checked.</strong> Anything longer than 100 characters, or not exactly one address, is dropped at once: not stored, logged or sent.</p></li>
-      <li><svg><use href="#i-shield"/></svg><p><strong>What leaves your computer:</strong> a copied address, to be checked, and your own wallet addresses, to read their history. Fingerprints are made with a key that stays on your computer.</p></li>
+      <li><svg aria-hidden="true"><use href="#i-shield"/></svg><p><strong>Read only.</strong> Midsight never writes to the clipboard.</p></li>
+      <li><svg aria-hidden="true"><use href="#i-shield"/></svg><p><strong>Password managers are skipped.</strong> Content they mark as private is not read at all.</p></li>
+      <li><svg aria-hidden="true"><use href="#i-shield"/></svg><p><strong>Only an exact address is checked.</strong> Anything longer than 100 characters, or not exactly one address, is dropped at once: not stored, logged or sent.</p></li>
+      <li><svg aria-hidden="true"><use href="#i-shield"/></svg><p><strong>What leaves your computer:</strong> a copied address, to be checked, and your own wallet addresses, to read their history. Fingerprints are made with a key that stays on your computer.</p></li>
     </ul>
   </div>
 </section>
@@ -214,9 +216,11 @@
       <div class="dl">
         <strong>Windows</strong>
         <span>64-bit Windows, in the system tray</span>
+        <span>Not code-signed: at the SmartScreen prompt, choose More info, then Run anyway.</span>
         <a class="btn primary" href="/download/midsight-setup-0.2.2-amd64.exe" download data-os="win">Download for Windows</a>
       </div>
     </div>
+    <p class="sources"><a href="/download/SHA256SUMS">SHA-256 checksums</a></p>
   </div>
 </section>
 
@@ -225,10 +229,10 @@
 <footer class="foot">
   <div class="wrap foot-in">
     <div class="foot-brand">
-      <svg class="brand-mark"><use href="#mark"/></svg>
+      <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
     </div>
     <div class="foot-links">
-      <p><a href="https://www.coingecko.com/en/api" rel="noopener">Data by CoinGecko</a></p>
+      <p>Data provided by <a href="https://www.coingecko.com/en/api?utm_source=midsight&amp;utm_medium=referral" rel="noopener">CoinGecko</a></p>
       <p><a href="https://bitquery.io/investigations/address-poisoning-solana" rel="noopener">Bitquery's study</a></p>
     </div>
   </div>
