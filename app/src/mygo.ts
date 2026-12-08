@@ -228,8 +228,9 @@ export const Midsight = {
   finishSetup: bind<[], void>("Midsight.FinishSetup", () => []),
   /**
    * Fit makes a window tall enough for its page, which needs height pixels:
-   * view is "alert", "panel" or "main". A window only grows, up to its max;
-   * the warning and the main window stay centered, the panel stays at the tray.
+   * view is "alert", "panel" or "main". A window only grows, up to its max
+   * and never past the screen it is on (the page scrolls instead); the
+   * warning and the main window stay centered, the panel stays at the tray.
    */
   fit: bind<[string, number], void>("Midsight.Fit", (view: string, height: number) => [view, height]),
   /** History returns the saved checks, newest first. */
