@@ -52,7 +52,7 @@ function Welcome({ next }: { next: () => void }) {
           <span>Data provided by CoinGecko</span>
         </div>
       </div>
-      <p class="fine">Midsight only reads the clipboard. It never writes to it, never sees a key, and cannot move funds.</p>
+      <p class="fine">Midsight checks only the Solana addresses you copy. It never changes what you copy, never sees a key, and cannot move funds.</p>
       <div class="step-actions">
         <Button kind="primary" icon="arrow" onClick={next}>
           Get started
@@ -256,7 +256,7 @@ function Finish({ state, back, onDone }: { state: State; back: () => void; onDon
             {tested ? "Sent" : "Send a test"}
           </Button>
         </div>
-        <Toggle on={state.launchAtLogin} onChange={(v) => report(Midsight.setLaunchAtLogin(v))} label="Open at login" hint="So Midsight is watching whenever you are." />
+        <Toggle on={state.launchAtLogin} onChange={(v) => report(Midsight.setLaunchAtLogin(v))} label="Open at login" hint="Start Midsight when you log in." />
       </div>
       <div class="tip">
         <Icon name={windows ? "arrow" : "shield"} size={18} />
@@ -275,7 +275,7 @@ function Finish({ state, back, onDone }: { state: State; back: () => void; onDon
           Back
         </Button>
         <Button kind="primary" icon="check" onClick={finish}>
-          Start watching
+          Done
         </Button>
       </div>
     </div>

@@ -72,7 +72,7 @@ export function MainWindow() {
         <div class="sidebar-foot">
           <button class={`status ${state.paused ? "off" : ""}`} onClick={() => Midsight.setPaused(!state.paused)}>
             <span class="dot" />
-            {state.paused ? "Paused" : "Watching the clipboard"}
+            {state.paused ? "Paused" : "Checking copied addresses"}
           </button>
         </div>
       </aside>
@@ -478,7 +478,7 @@ function SettingsView({ state }: { state: State }) {
     <div class="view">
       <Title title="Settings" />
       <section class="card settings">
-        <Toggle on={!state.paused} onChange={(v) => report(Midsight.setPaused(!v))} label="Watch the clipboard" hint="Check every Solana address you copy." />
+        <Toggle on={!state.paused} onChange={(v) => report(Midsight.setPaused(!v))} label="Check copied addresses" hint="When off, nothing you copy is read." />
         <Toggle on={!state.quietOk} onChange={(v) => report(Midsight.setQuietOK(!v))} label="Notify for known addresses" hint="A quiet notification when you copy your own wallet or a saved address." />
         <Toggle on={state.launchAtLogin} onChange={(v) => report(Midsight.setLaunchAtLogin(v))} label="Open at login" hint="Start Midsight when you log in." />
         <CoinGeckoKey state={state} />
@@ -490,7 +490,7 @@ function SettingsView({ state }: { state: State }) {
           <li>
             <Icon name="shield" size={18} />
             <span>
-              <strong>Read only.</strong> Midsight never writes to the clipboard.
+              <strong>Nothing is changed.</strong> Midsight never edits or replaces what you copy.
             </span>
           </li>
           <li>

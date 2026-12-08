@@ -255,7 +255,7 @@ function judge(kind) {
       ] };
     case 'clipper': return { level: 'block', title: 'Your clipboard was changed',
       detail: 'You copied one address, and 700ms later the clipboard held another that only looks like it. Something on this computer may be swapping addresses.',
-      addr: FAKE, top: 'On your clipboard now', similar: REAL, similarName: 'What you copied',
+      addr: FAKE, top: 'What you\'d paste now', similar: REAL, similarName: 'What you copied',
       evidence: [`Same first ${LP} and last ${LS} characters, different middle`, 'Do not paste it. Scan this computer for malware before you send anything.'] };
   }
 }

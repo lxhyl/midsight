@@ -245,12 +245,12 @@ func (a *app) ready() {
 	a.tray, err = mygo.NewTray(mygo.TrayOptions{
 		Icon:           trayIcon,
 		IconIsTemplate: true,
-		ToolTip:        "Midsight: watching copied addresses",
+		ToolTip:        "Midsight: checks the addresses you copy",
 	})
 	if err != nil {
 		log.Fatal("tray: ", err)
 	}
-	a.pause = &mygo.MenuItem{Label: "Pause watching", Type: mygo.MenuItemCheckbox}
+	a.pause = &mygo.MenuItem{Label: "Pause checks", Type: mygo.MenuItemCheckbox}
 	a.pause.Click = func(it *mygo.MenuItem, _ *mygo.Window) {
 		s := a.store.Snapshot().Settings
 		s.Paused = it.Checked
@@ -287,7 +287,7 @@ func (a *app) ready() {
 	if !a.store.Snapshot().SetupDone {
 		a.openMain("setup")
 	}
-	logf("midsight: watching the clipboard")
+	logf("midsight: started")
 }
 
 func main() {

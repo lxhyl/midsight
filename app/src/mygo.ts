@@ -275,7 +275,10 @@ export const Midsight = {
   setLaunchAtLogin: bind<[boolean], void>("Midsight.SetLaunchAtLogin", (on: boolean) => [on]),
   /** SetLocal turns local mode on, with the saved key, or off. */
   setLocal: bind<[boolean], void>("Midsight.SetLocal", (on: boolean) => [on]),
-  /** SetPaused stops or resumes watching the clipboard. */
+  /**
+   * SetPaused turns checks of copied addresses off or on. Paused, Midsight
+   * reads nothing that is copied.
+   */
   setPaused: bind<[boolean], void>("Midsight.SetPaused", (p: boolean) => [p]),
   /** SetQuietOK turns notifications for known addresses off or on. */
   setQuietOK: bind<[boolean], void>("Midsight.SetQuietOK", (q: boolean) => [q]),

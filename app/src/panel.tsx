@@ -43,9 +43,9 @@ export function Panel() {
       <header class="panel-head">
         <Mark size={26} alert={latest?.verdict.level === "block"} />
         <h1>Midsight</h1>
-        <button class={`status ${state.paused ? "off" : ""}`} onClick={() => Midsight.setPaused(!state.paused)} title={state.paused ? "Resume watching" : "Pause watching"}>
+        <button class={`status ${state.paused ? "off" : ""}`} onClick={() => Midsight.setPaused(!state.paused)} title={state.paused ? "Resume checks" : "Pause checks"}>
           <span class="dot" />
-          {state.paused ? "Paused" : "Watching"}
+          {state.paused ? "Paused" : "On"}
         </button>
       </header>
 
@@ -115,7 +115,7 @@ export function Panel() {
           </button>
         </nav>
         <p class="attribution">
-          Reads the clipboard, never writes it · Data provided by{" "}
+          Never changes what you copy · Data provided by{" "}
           <a href="#" onClick={(e) => (e.preventDefault(), Midsight.openLink("coingecko"))}>
             CoinGecko
           </a>

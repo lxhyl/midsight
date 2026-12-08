@@ -259,7 +259,7 @@ export function VerdictCard({ c, large, actions = true }: { c: Check; large?: bo
         </div>
       </div>
       <div class="verdict-addr">
-        {v.similar && !c.pending && <div class="label bad">{v.rule === "R9" ? "On your clipboard now" : c.manual ? "You checked" : "You copied"}</div>}
+        {v.similar && !c.pending && <div class="label bad">{v.rule === "R9" ? "What you'd paste now" : c.manual ? "You checked" : "You copied"}</div>}
         <Address value={c.address} other={v.similar} size={large ? "l" : "m"} />
         <div class="addr-meta">
           <Fingerprint value={c.fingerprint} />

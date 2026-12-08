@@ -33,7 +33,7 @@ export function Alert() {
   // For a hijack, the clipboard now holds the replacement, and what the
   // user copied is the original. Otherwise the user copied this address,
   // and it imitates the other.
-  const top = { label: hijack ? "On your clipboard now" : "You copied", address: c.address, fp: c.fingerprint };
+  const top = { label: hijack ? "What you'd paste now" : "You copied", address: c.address, fp: c.fingerprint };
   const bottom = v.similar
     ? { label: hijack ? "What you copied" : v.similarName ?? "The address it imitates", address: v.similar, fp: c.similarFingerprint ?? "" }
     : null;

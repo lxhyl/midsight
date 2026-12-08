@@ -264,7 +264,8 @@ func (m *Midsight) Scan() Scan { return m.a.scan() }
 // Refresh fetches the wallets' histories again.
 func (m *Midsight) Refresh() { m.a.refreshNow() }
 
-// SetPaused stops or resumes watching the clipboard.
+// SetPaused turns checks of copied addresses off or on. Paused, Midsight
+// reads nothing that is copied.
 func (m *Midsight) SetPaused(p bool) error {
 	s := m.a.store.Snapshot().Settings
 	s.Paused = p
@@ -294,7 +295,7 @@ func (m *Midsight) SetLaunchAtLogin(on bool) error {
 // user for permission on macOS.
 func (m *Midsight) TestNotification() {
 	show(mygo.NewNotification(mygo.NotificationOptions{
-		Title: "Midsight is watching",
+		Title: "Midsight is on",
 		Body:  "Copy a Solana address anywhere, and Midsight checks it here.",
 		Group: "setup",
 	}))
