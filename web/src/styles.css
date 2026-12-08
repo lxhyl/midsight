@@ -405,6 +405,7 @@ img { display: block; max-width: 100%; height: auto; }
 .privacy strong { font-weight: 650; }
 
 /* ---------- get ---------- */
+.sec-head .trial { margin-top: 10px; font-size: 14px; }
 .downloads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dl { display: grid; justify-items: start; align-content: start; gap: 4px; padding: 24px; border: 1px solid var(--rule); border-radius: 16px; background: var(--paper-2); }
 .dl strong { font-size: 22px; letter-spacing: -.02em; font-weight: 720; }
