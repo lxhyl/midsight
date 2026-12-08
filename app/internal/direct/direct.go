@@ -66,11 +66,18 @@ func (c *Client) History(ctx context.Context, wallet string, days int) (*api.His
 	wg.Wait()
 	var ts []rawTransfer
 	complete := true
+	seen := map[string]bool{} // neighbouring windows share their boundary minute
 	for _, p := range parts {
 		if p.err != nil {
 			return nil, p.err
 		}
-		ts = append(ts, p.ts...)
+		for _, t := range p.ts {
+			k := t.TxHash + "|" + t.TokenAddress + "|" + t.FromAddress + "|" + t.ToAddress + "|" + t.AmountRaw
+			if !seen[k] {
+				seen[k] = true
+				ts = append(ts, t)
+			}
+		}
 		complete = complete && p.complete
 	}
 	p := prices{}

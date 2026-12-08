@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Midsight, events, type Check, type CheckRecordView, type Scan, type State } from "./mygo";
 import { Setup } from "./setup";
-import { Address, Attempts, Button, Empty, Fingerprint, Icon, LevelIcon, Mark, Spinner, Toggle, VerdictCard, ago, money } from "./ui";
+import { Address, Attempts, Button, Empty, Fingerprint, firstEmoji, Icon, LevelIcon, Mark, Spinner, Toggle, VerdictCard, ago, money } from "./ui";
 
 const views = [
   { id: "check", label: "Check an address", icon: "search" },
@@ -256,7 +256,7 @@ function ContactsView({ state }: { state: State }) {
           {shown.map((c) => (
             <div class="row">
               <div class="row-main static">
-                <span class="avatar">{c.fingerprint.slice(0, 2)}</span>
+                <span class="avatar">{firstEmoji(c.fingerprint)}</span>
                 <span class="row-name">
                   <strong>{c.name}</strong>
                   <Address value={c.address} size="s" />
@@ -280,7 +280,7 @@ function ContactsView({ state }: { state: State }) {
             {suggestions.map((s) => (
               <div class="row">
                 <div class="row-main static">
-                  <span class="avatar">{s.fingerprint.slice(0, 2)}</span>
+                  <span class="avatar">{firstEmoji(s.fingerprint)}</span>
                   <span class="row-name">
                     <Address value={s.address} size="s" />
                     <span class="muted">
@@ -328,7 +328,7 @@ function WalletsView({ state }: { state: State }) {
         {state.wallets.map((w) => (
           <div class="row">
             <div class="row-main static">
-              <span class="avatar">{w.fingerprint.slice(0, 2)}</span>
+              <span class="avatar">{firstEmoji(w.fingerprint)}</span>
               <span class="row-name">
                 <strong>{w.name}</strong>
                 <Address value={w.address} size="s" />

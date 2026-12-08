@@ -18,8 +18,10 @@ import (
 // HistoryDays is how far back a wallet's history goes.
 const HistoryDays = 90
 
-// RefreshEvery is how often histories are refetched.
-const RefreshEvery = 5 * time.Minute
+// RefreshEvery is how often histories are refetched. Each refetch reads
+// 90 days from CoinGecko, so an app left running all day costs about 300
+// calls a wallet.
+const RefreshEvery = 15 * time.Minute
 
 // syncState is how a wallet's history fetch is going.
 type syncState struct {

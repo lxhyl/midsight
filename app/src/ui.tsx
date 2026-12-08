@@ -3,6 +3,13 @@ import type { ButtonHTMLAttributes, ComponentChildren, JSX } from "preact";
 import { useState } from "preact/hooks";
 import { Midsight, type Check, type Level, type Scan, type TokenCard as Token } from "./mygo";
 
+/** The first emoji of a fingerprint, whole: some are one UTF-16 unit, and
+ * one carries a variation selector. */
+export function firstEmoji(fingerprint: string): string {
+  const first = new Intl.Segmenter().segment(fingerprint)[Symbol.iterator]().next();
+  return first.done ? "" : first.value.segment;
+}
+
 export function Mark({ size = 22, alert = false }: { size?: number; alert?: boolean }) {
   return (
     <svg class="mark" width={size} height={size * 0.69} viewBox="210 304 604 416" aria-hidden="true">

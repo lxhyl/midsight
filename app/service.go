@@ -171,7 +171,9 @@ func (m *Midsight) AddWallet(address, name string) (WalletView, error) {
 		return WalletView{}, err
 	}
 	m.a.changed()
-	go m.a.refresh(w.Address)
+	// Through the refresher, so a failure is retried soon, and never two
+	// fetches of one wallet at once.
+	m.a.refreshNow()
 	return WalletView{Address: w.Address, Short: addr.Short(w.Address), Name: w.Name, Fingerprint: m.a.fingerprint(w.Address)}, nil
 }
 
