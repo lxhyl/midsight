@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/WatchPugDao/midsight/app/internal/addr"
 	"github.com/WatchPugDao/midsight/app/internal/direct"
+	"github.com/WatchPugDao/midsight/app/internal/rules"
 	"github.com/WatchPugDao/midsight/app/internal/store"
 )
 
@@ -164,8 +166,26 @@ func (m *Midsight) Check(address string) (Check, error) {
 	}
 }
 
+// imitation refuses a new address that looks like one the user already
+// knows: saved, it would show green, and the genuine one red.
+func (a *app) imitation(address string) error {
+	in := a.input(strings.TrimSpace(address), nil, nil)
+	for _, e := range slices.Concat(in.Wallets, in.Contacts) {
+		if e.Address == in.Address {
+			return nil
+		}
+	}
+	if name, p, s, ok := rules.Imitates(in); ok {
+		return fmt.Errorf("it looks like %s: same first %d and last %d characters", name, p, s)
+	}
+	return nil
+}
+
 // AddWallet adds one of the user's wallets and fetches its history.
 func (m *Midsight) AddWallet(address, name string) (WalletView, error) {
+	if err := m.a.imitation(address); err != nil {
+		return WalletView{}, err
+	}
 	w, err := m.a.store.AddWallet(address, name)
 	if err != nil {
 		return WalletView{}, err
@@ -196,6 +216,9 @@ func (m *Midsight) SaveContact(address, name, source string) (ContactView, error
 	if source == "" {
 		source = "manual"
 	}
+	if err := m.a.imitation(address); err != nil {
+		return ContactView{}, err
+	}
 	c, err := m.a.store.SaveContact(address, name, source)
 	if err != nil {
 		return ContactView{}, err
@@ -214,6 +237,10 @@ type NewContact struct {
 func (m *Midsight) ImportContacts(list []NewContact) error {
 	var errs []error
 	for _, c := range list {
+		if err := m.a.imitation(c.Address); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", addr.Short(c.Address), err))
+			continue
+		}
 		if _, err := m.a.store.SaveContact(c.Address, c.Name, "history"); err != nil && !errors.Is(err, store.ErrExists) {
 			errs = append(errs, err)
 		}
