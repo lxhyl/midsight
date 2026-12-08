@@ -5,7 +5,7 @@ The product site for Midsight. Plain HTML, CSS and JS with no framework, served 
 ```
 npm install            # puppeteer-core, only for rendering og.png and apple-touch-icon.png at build time
 npm run data           # refresh src/data/cases.js from CoinGecko and Solana RPC (needs COIN_API in ../.env)
-node scripts/shots.mjs # remake src/img/*.webp from the app screenshots in ../shots/2026-12-03-ui/site/
+node scripts/shots.mjs # remake src/img/*.webp from the app screenshots in ../shots/2026-12-08-film/site/
 npm run build          # src/ -> dist/, plus the two rendered images; checks the installers in src/download/
 npm run serve          # preview dist/ on http://127.0.0.1:8787
 npm run deploy         # build, then wrangler pages deploy
