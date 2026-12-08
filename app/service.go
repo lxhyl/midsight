@@ -345,8 +345,9 @@ func (m *Midsight) DismissAlert() {
 }
 
 // Fit makes a window tall enough for its page, which needs height pixels:
-// view is "alert", "panel" or "main". A window only grows, up to its max;
-// the warning and the main window stay centered, the panel stays at the tray.
+// view is "alert", "panel" or "main". A window only grows, up to its max
+// and never past the screen it is on (the page scrolls instead); the
+// warning and the main window stay centered, the panel stays at the tray.
 func (m *Midsight) Fit(view string, height int) {
 	mygo.RunOnMain(func() {
 		var w *mygo.Window
@@ -363,6 +364,11 @@ func (m *Midsight) Fit(view string, height int) {
 			return
 		}
 		h := min(max(height, low), high)
+		if b, c := w.Bounds(), w.ContentBounds(); b.Height > 0 {
+			if wa := mygo.Screen.DisplayMatching(b).WorkArea; wa.Height > 0 {
+				h = min(h, wa.Height-(b.Height-c.Height)-screenMargin)
+			}
+		}
 		width, cur := w.ContentSize()
 		if cur >= h {
 			return

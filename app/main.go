@@ -126,6 +126,7 @@ const (
 	panelMaxHeight = 760
 	mainHeight     = 640
 	mainMaxHeight  = 780
+	screenMargin   = 24 // room Fit leaves between a grown window and the screen's edges
 )
 
 // showAlert opens the very prominent warning: a window above all others in
@@ -221,7 +222,6 @@ func (a *app) openMain(view string) {
 		MinWidth:      760,
 		MinHeight:     520,
 		TitleBarStyle: mygo.TitleBarHiddenInset,
-		StateKey:      "main",
 	}
 	if runtime.GOOS == "darwin" {
 		opts.Vibrancy = mygo.VibrancySidebar
