@@ -15,9 +15,20 @@ import (
 	"time"
 )
 
-// DefaultBase is the Worker's address. MIDSIGHT_API overrides it, for a
-// local `wrangler dev`.
-const DefaultBase = "https://api.midsight.app"
+// DefaultBase is the Worker's address. A build for your own Worker sets it:
+//
+//	MYGO_LDFLAGS="-X github.com/WatchPugDao/midsight/app/internal/api.DefaultBase=https://…" bunx mygo build …
+//
+// MIDSIGHT_API overrides it when set in the environment, for a local
+// `wrangler dev`.
+var DefaultBase = "https://api.midsight.app"
+
+// allowed is true for an https address, or an http one on this computer.
+// Addresses go to the Worker; they never travel in the clear.
+func allowed(base string) bool {
+	u, err := url.Parse(base)
+	return err == nil && u.Host != "" && (u.Scheme == "https" || u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost")
+}
 
 // Client calls the Worker.
 type Client struct {
@@ -28,11 +39,9 @@ type Client struct {
 // New returns a client for the Worker, or for MIDSIGHT_API when it is set
 // to an https address or a local one.
 func New() *Client {
-	base := DefaultBase
-	if v := os.Getenv("MIDSIGHT_API"); v != "" {
-		if u, err := url.Parse(v); err == nil && (u.Scheme == "https" || u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost") {
-			base = strings.TrimSuffix(v, "/")
-		}
+	base := strings.TrimSuffix(DefaultBase, "/")
+	if v := os.Getenv("MIDSIGHT_API"); v != "" && allowed(v) {
+		base = strings.TrimSuffix(v, "/")
 	}
 	return &Client{Base: base, HTTP: &http.Client{
 		// Each call sets its own deadline; this only stops a stuck connection.

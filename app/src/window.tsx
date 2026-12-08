@@ -549,7 +549,7 @@ function SettingsView({ state }: { state: State }) {
             </a>
           </p>
           <p class="muted">
-            {state.local ? "CoinGecko" : "Server"} {online === null ? "…" : online ? "online" : "unreachable"} · Data provided by{" "}
+            {state.local ? "CoinGecko" : serverName(state.api)} {online === null ? "…" : online ? "online" : "unreachable"} · Data provided by{" "}
             <a href="#" onClick={(e) => (e.preventDefault(), Midsight.openLink("coingecko"))}>
               CoinGecko
             </a>{" "}
@@ -559,4 +559,13 @@ function SettingsView({ state }: { state: State }) {
       </section>
     </div>
   );
+}
+
+// The Worker's host, so a build for your own Worker shows which one it uses.
+function serverName(api: string): string {
+  try {
+    return new URL(api).host;
+  } catch {
+    return "Server";
+  }
 }
