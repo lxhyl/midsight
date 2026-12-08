@@ -5,10 +5,11 @@ import { shapeActivity, type AddressProfile } from "./address";
 import { isAddress } from "./base58";
 import { CoinGecko, CoinGeckoError } from "./coingecko";
 import { describeTokens, shapeHistory, tokensToPrice, unknownPaymentTokens, type History, type TokenFacts } from "./history";
+import { clientKey, fromBrowser, mediaType } from "./limits";
 import { classify, isOnCurve, RpcError, SolanaRpc, type Account } from "./solana";
 import { shapeToken, type TokenCard } from "./token";
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const DAY = 86_400_000;
 const TTL = 60; // seconds that answers are cached
 /** Tokens without a price looked up on chain per history request (one RPC call). */
@@ -34,11 +35,10 @@ function json(body: unknown, status = 200, headers: HeadersInit = {}): Response 
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown>> {
-  if (!request.headers.get("content-type")?.includes("application/json")) {
-    throw new HttpError(415, "send application/json");
-  }
-  const len = Number(request.headers.get("content-length") ?? "0");
-  if (len > 2048) throw new HttpError(413, "body too large");
+  if (mediaType(request) !== "application/json") throw new HttpError(415, "send application/json");
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader === null) throw new HttpError(411, "send content-length");
+  if (Number(lengthHeader) > 2048) throw new HttpError(413, "body too large");
   const text = await request.text();
   if (text.length > 2048) throw new HttpError(413, "body too large");
   try {
@@ -50,15 +50,19 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
   throw new HttpError(400, "invalid JSON");
 }
 
-/** Serves an answer from the edge cache, or builds it and caches it for TTL seconds. */
+/** Serves an answer from the edge cache, or builds it and caches it for TTL
+ * seconds. Clients are told not to keep it, and not whether it was cached. */
 async function cached(ctx: ExecutionContext, key: string, build: () => Promise<unknown>): Promise<Response> {
   const cache = caches.default;
-  const req = new Request(`https://cache.midsight.internal${key}`);
+  const req = new Request(`https://cache.midsight.internal/${VERSION}${key}`);
   const hit = await cache.match(req);
-  if (hit) return new Response(hit.body, { headers: { ...Object.fromEntries(hit.headers), "x-midsight-cache": "hit" } });
-  const res = json(await build(), 200, { "cache-control": `public, max-age=${TTL}` });
-  ctx.waitUntil(cache.put(req, res.clone()));
-  return res;
+  const headers = { "content-type": "application/json", "cache-control": "no-store" };
+  if (hit) return new Response(hit.body, { headers });
+  const body = JSON.stringify(await build());
+  ctx.waitUntil(
+    cache.put(req, new Response(body, { headers: { "content-type": "application/json", "cache-control": `public, max-age=${TTL}` } })),
+  );
+  return new Response(body, { headers });
 }
 
 /** Runs a lookup whose failure should not fail the answer: it returns null
@@ -89,23 +93,34 @@ async function walletHistory(env: Env, ctx: ExecutionContext, body: Record<strin
   const wallet = addressField(body, "wallet");
   const days = body.days === 90 ? 90 : 30;
   return cached(ctx, `/v1/wallet/history/${wallet}/${days}`, async () => {
-    const cg = new CoinGecko(env.COINGECKO_API_KEY, env.COINGECKO_BASE);
+    const cg = new CoinGecko(env.COINGECKO_API_KEY, env.COINGECKO_BASE, budget(env));
     const rpc = new SolanaRpc(env.SOLANA_RPC_URL);
+    const unavailable = new Set<Source>();
+    // An address with no account on chain holds nothing; its last 30 days
+    // are enough, and they keep made-up addresses cheap.
+    const account = await readAccount(rpc, wallet, unavailable);
+    const reach = account?.kind === "empty" ? 30 : days;
     const to = new Date();
-    const windows = Array.from({ length: days / 30 }, (_, i) => ({
+    const windows = Array.from({ length: reach / 30 }, (_, i) => ({
       from: new Date(to.getTime() - (i + 1) * 30 * DAY),
       to: new Date(to.getTime() - i * 30 * DAY),
     }));
     const parts = await Promise.all(windows.map((w) => cg.walletTransfers(wallet, w.from, w.to)));
-    const transfers = parts.flatMap((p) => p.transfers);
+    // Neighbouring windows share their boundary minute.
+    const seen = new Set<string>();
+    const transfers = parts
+      .flatMap((p) => p.transfers)
+      .filter((t) => {
+        const k = `${t.tx_hash}|${t.token_address}|${t.from_address}|${t.to_address}|${t.amount_raw}`;
+        return seen.has(k) ? false : (seen.add(k), true);
+      });
     const prices = transfers.length ? await cg.tokenPrices(tokensToPrice(transfers)) : {};
     const history: History = shapeHistory(wallet, transfers, prices, {
-      from: windows[windows.length - 1].from.toISOString(),
+      from: new Date(to.getTime() - reach * DAY).toISOString(),
       to: to.toISOString(),
       complete: parts.every((p) => p.complete),
     });
     // What the chain says about the tokens without a price used in payments.
-    const unavailable = new Set<Source>();
     const mints = unknownPaymentTokens(history, MAX_TOKEN_FACTS);
     const raws = mints.length ? await optional("rpc", unavailable, () => rpc.accounts(mints)) : null;
     if (raws) {
@@ -138,7 +153,7 @@ async function readAccount(rpc: SolanaRpc, a: string, unavailable: Set<Source>):
 async function addressProfile(env: Env, ctx: ExecutionContext, body: Record<string, unknown>): Promise<Response> {
   const a = addressField(body, "address");
   return cached(ctx, `/v1/address/${a}`, async () => {
-    const cg = new CoinGecko(env.COINGECKO_API_KEY, env.COINGECKO_BASE);
+    const cg = new CoinGecko(env.COINGECKO_API_KEY, env.COINGECKO_BASE, budget(env));
     const rpc = new SolanaRpc(env.SOLANA_RPC_URL);
     const unavailable = new Set<Source>();
     const account = await readAccount(rpc, a, unavailable);
@@ -186,45 +201,37 @@ async function addressProfile(env: Env, ctx: ExecutionContext, body: Record<stri
   });
 }
 
-/** The token quick-check card for a mint. */
-async function tokenCheck(env: Env, ctx: ExecutionContext, body: Record<string, unknown>): Promise<Response> {
-  const mint = addressField(body, "mint");
-  return cached(ctx, `/v1/token/${mint}`, async () => {
-    const cg = new CoinGecko(env.COINGECKO_API_KEY, env.COINGECKO_BASE);
-    const rpc = new SolanaRpc(env.SOLANA_RPC_URL);
-    const unavailable = new Set<Source>();
-    const account = await readAccount(rpc, mint, unavailable);
-    if (account && account.kind !== "mint") throw new HttpError(422, "not a token mint");
-    const card = await tokenCard(cg, mint, account, unavailable);
-    console.log(JSON.stringify({ event: "token", listed: card.listed, cgCalls: cg.calls, rpcCalls: rpc.calls }));
-    return { ...card, unavailable: [...unavailable] };
-  });
+/** Spends one CoinGecko call from this location's budget, shared by every
+ * client, so no mix of clients can use up the plan. */
+function budget(env: Env): () => Promise<boolean> {
+  return async () => (await env.COINGECKO_BUDGET.limit({ key: "coingecko" })).success;
 }
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const { pathname } = new URL(request.url);
-  if (pathname === "/v1/health" && request.method === "GET") {
+  const { pathname, protocol } = new URL(request.url);
+  // `npm run dev` sets ALLOW_HTTP; the deployed Worker answers https only.
+  const allowHttp = (env as Env & { ALLOW_HTTP?: string }).ALLOW_HTTP === "true";
+  if (protocol !== "https:" && !allowHttp) throw new HttpError(403, "use https");
+  if (pathname === "/v1/health" && (request.method === "GET" || request.method === "HEAD")) {
     const origin = request.headers.get("origin");
     const cors: Record<string, string> = origin && SITE_ORIGINS.has(origin) ? { "access-control-allow-origin": origin } : {};
     return json({ ok: true, service: "midsight-api", version: VERSION }, 200, { ...cors, vary: "origin" });
   }
-  if (request.method !== "POST") throw new HttpError(404, "not found");
+  if (request.method !== "POST" || (pathname !== "/v1/wallet/history" && pathname !== "/v1/address")) {
+    throw new HttpError(404, "not found");
+  }
+  // Only the app posts here. A web page could make its visitors' browsers
+  // post without reading the answer, each from its own address.
+  if (fromBrowser(request)) throw new HttpError(403, "not for browsers");
 
-  const ip = request.headers.get("cf-connecting-ip") ?? "local";
-  const { success } = await env.LIMITER.limit({ key: ip });
-  if (!success) throw new HttpError(429, "slow down");
+  const key = clientKey(request.headers.get("cf-connecting-ip"));
+  if (!(await env.LIMITER.limit({ key })).success) throw new HttpError(429, "slow down");
+  if (pathname === "/v1/wallet/history" && !(await env.HISTORY_LIMITER.limit({ key })).success) {
+    throw new HttpError(429, "slow down");
+  }
 
   const body = await readJson(request);
-  switch (pathname) {
-    case "/v1/wallet/history":
-      return walletHistory(env, ctx, body);
-    case "/v1/address":
-      return addressProfile(env, ctx, body);
-    case "/v1/token":
-      return tokenCheck(env, ctx, body);
-    default:
-      throw new HttpError(404, "not found");
-  }
+  return pathname === "/v1/wallet/history" ? walletHistory(env, ctx, body) : addressProfile(env, ctx, body);
 }
 
 export default {
@@ -241,7 +248,8 @@ export default {
         console.log(JSON.stringify({ event: "rpc_error", code: err.code, method: err.method }));
         return json({ error: "upstream", source: "rpc" }, 502);
       }
-      console.log(JSON.stringify({ event: "error", message: err instanceof Error ? err.message : String(err) }));
+      // The name only: a message can quote an upstream body, and bodies hold addresses.
+      console.log(JSON.stringify({ event: "error", name: err instanceof Error ? err.name : typeof err }));
       return json({ error: "internal" }, 500);
     }
   },

@@ -31,6 +31,7 @@ export class SolanaRpc {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
@@ -40,7 +41,12 @@ export class SolanaRpc {
       await res.body?.cancel();
       throw new RpcError(res.status, method);
     }
-    const body = await res.json<{ result?: T; error?: { code: number } }>();
+    let body: { result?: T; error?: { code: number } };
+    try {
+      body = await res.json();
+    } catch {
+      throw new RpcError(0, method); // a cut or garbled body
+    }
     if (body.error) throw new RpcError(body.error.code, method);
     return body.result as T;
   }

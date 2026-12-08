@@ -14,35 +14,46 @@ export class CoinGeckoError extends Error {
 const TIMEOUT_MS = 25_000;
 const PRICE_BATCH = 50;
 
+/** The endpoint a path names, without the address it was asked about. */
+const endpoint = (path: string) => path.replace(/\/(wallets|tokens|pools|token_price)\/[^/]+/, "/$1/:a");
+
 export class CoinGecko {
   /** Calls made, for logging and credit accounting. */
   calls = 0;
 
+  /** spend, when given, is asked before every call; false means the shared
+   * budget is used up, and the call fails as a 429 without being made. */
   constructor(
     private readonly key: string,
     private readonly base: string,
+    private readonly spend?: () => Promise<boolean>,
   ) {}
 
   async get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
     const url = new URL(this.base + path);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+    if (this.spend && !(await this.spend())) throw new CoinGeckoError(429, endpoint(path));
     this.calls++;
     let res: Response;
     try {
       res = await fetch(url, {
         headers: { accept: "application/json", "x-cg-pro-api-key": this.key },
+        // A redirect would carry the key to wherever it points.
+        redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
-      // Network failure or timeout: status 0. The path names the endpoint only.
-      throw new CoinGeckoError(0, path.replace(/\/(wallets|tokens|pools|token_price)\/[^/]+/, "/$1/:a"));
+      throw new CoinGeckoError(0, endpoint(path)); // network failure or timeout
     }
     if (!res.ok) {
       await res.body?.cancel();
-      // The path names the endpoint without the address it was asked about.
-      throw new CoinGeckoError(res.status, path.replace(/\/(wallets|tokens|pools|token_price)\/[^/]+/, "/$1/:a"));
+      throw new CoinGeckoError(res.status, endpoint(path));
     }
-    return res.json<T>();
+    try {
+      return await res.json<T>();
+    } catch {
+      throw new CoinGeckoError(0, endpoint(path)); // a cut or garbled body
+    }
   }
 
   /** Like get, but a 404 (CoinGecko does not know the address) is null. */
@@ -88,10 +99,15 @@ export class CoinGecko {
         per_page: "300",
       };
       if (cursor) params.cursor = cursor;
-      const body = await this.get<{ data: { attributes: RawTransfer }[]; meta?: { next_cursor?: string | null } }>(
-        `/onchain/networks/solana/wallets/${wallet}/transfers`,
-        params,
-      );
+      let body: { data: { attributes: RawTransfer }[]; meta?: { next_cursor?: string | null } };
+      try {
+        body = await this.get(`/onchain/networks/solana/wallets/${wallet}/transfers`, params);
+      } catch (err) {
+        // A later page that fails leaves the pages read so far, marked incomplete.
+        if (page > 0 && err instanceof CoinGeckoError) return { transfers, complete: false };
+        throw err;
+      }
+      if (!Array.isArray(body.data)) throw new CoinGeckoError(0, "/onchain/networks/solana/wallets/:a/transfers");
       for (const d of body.data) transfers.push(d.attributes);
       cursor = body.meta?.next_cursor ?? null;
       if (!cursor) return { transfers, complete: true };
@@ -107,7 +123,9 @@ export class CoinGecko {
       const body = await this.get<{ data: { attributes: { token_prices: Record<string, string | null> } } }>(
         `/onchain/simple/networks/solana/token_price/${batch.join(",")}`,
       );
-      for (const [k, v] of Object.entries(body.data.attributes.token_prices)) {
+      const found = body.data?.attributes?.token_prices;
+      if (!found || typeof found !== "object") throw new CoinGeckoError(0, "/onchain/simple/networks/solana/token_price/:a");
+      for (const [k, v] of Object.entries(found)) {
         const n = v == null ? NaN : Number(v);
         if (Number.isFinite(n)) prices[k] = n;
       }
