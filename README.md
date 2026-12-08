@@ -29,6 +29,12 @@ SHA-256 sums are at [midsight.app/download/SHA256SUMS](https://midsight.app/down
 
 On first run Midsight asks for your wallet address (only the address) and reads its last 90 days of transfers. Then copy any Solana address anywhere. A quiet notification says what it is, and when it is not what it looks like, a warning window opens above everything else.
 
+### Try it with the Crypto.com case
+
+1. In the address book, add `HJ7fn4kcgekayxSSD5gEMp6d8tzgDQ4WoBvJsfsBrYEz` as "Crypto.com deposit".
+2. Copy `HJ7f9habMFyy1H8ZMMoQzHQ4vC48Z3ZPkTpawsfBrYEz`, the lookalike that took 1,176.73 SOL. Midsight stops it.
+3. Copy `EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm` to see a token card, or `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` to see "A program, not a wallet".
+
 ## What it checks
 
 The rules run in the app, in Go (`app/internal/rules`), in this order:
