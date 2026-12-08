@@ -166,12 +166,17 @@ function runs(value: string, other?: string): Run[] {
   while (p < value.length && p < other.length && value[p] === other[p]) p++;
   let s = 0;
   while (s < value.length - p && s < other.length - p && value[value.length - 1 - s] === other[other.length - 1 - s]) s++;
-  const same = value.length === other.length;
+  // A few changed characters are marked one by one. A lookalike's middle
+  // is new throughout, and a letter that matches by chance is not news:
+  // the whole middle is marked.
+  const middle = [...value.slice(p, value.length - s)];
+  const changed = middle.filter((ch, i) => ch !== other[p + i]).length;
+  const whole = value.length !== other.length || changed * 2 > middle.length;
   const out: Run[] = [{ text: value.slice(0, p), cls: "same" }];
-  for (const [i, ch] of [...value.slice(p, value.length - s)].entries()) {
-    const cls = !same || ch !== other[p + i] ? "diff" : "mid";
+  for (const [i, ch] of middle.entries()) {
+    const cls = whole || ch !== other[p + i] ? "diff" : "mid";
     const last = out[out.length - 1]!;
-    if (last.cls === cls && cls === "mid") last.text += ch;
+    if (last.cls === cls) last.text += ch;
     else out.push({ text: ch, cls });
   }
   out.push({ text: value.slice(value.length - s), cls: "same" });
