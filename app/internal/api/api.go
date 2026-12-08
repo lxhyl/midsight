@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -23,14 +25,21 @@ type Client struct {
 	HTTP *http.Client
 }
 
-// New returns a client for the Worker, or for MIDSIGHT_API when it is set.
+// New returns a client for the Worker, or for MIDSIGHT_API when it is set
+// to an https address or a local one.
 func New() *Client {
 	base := DefaultBase
 	if v := os.Getenv("MIDSIGHT_API"); v != "" {
-		base = v
+		if u, err := url.Parse(v); err == nil && (u.Scheme == "https" || u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost") {
+			base = strings.TrimSuffix(v, "/")
+		}
 	}
-	// Each call sets its own deadline; this only stops a stuck connection.
-	return &Client{Base: base, HTTP: &http.Client{Timeout: 90 * time.Second}}
+	return &Client{Base: base, HTTP: &http.Client{
+		// Each call sets its own deadline; this only stops a stuck connection.
+		Timeout: 90 * time.Second,
+		// A redirect would carry the addresses in the body somewhere else.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
 }
 
 // Error is an answer other than 200.

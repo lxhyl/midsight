@@ -78,16 +78,22 @@ func (a *app) changed() {
 // or a file in the app's data folder where there is none.
 func loadKey(dir string) []byte {
 	const name = "fingerprint-key"
-	if k, err := mygo.Secrets.Get(name); err == nil && len(k) == 32 {
+	k, err := mygo.Secrets.Get(name)
+	if err == nil && len(k) == 32 {
 		return k
-	} else if err != nil && !errors.Is(err, mygo.ErrSecretNotFound) {
-		logf("secrets: %v", err)
 	}
 	path := filepath.Join(dir, name)
 	if k, err := os.ReadFile(path); err == nil && len(k) == 32 {
 		return k
 	}
-	k := fingerprint.NewKey()
+	if err != nil && !errors.Is(err, mygo.ErrSecretNotFound) {
+		// The store holds a key but would not give it (locked, or access
+		// denied). A new one saved over it would change every fingerprint
+		// the user knows, so this session gets a key of its own.
+		logf("secrets: %v; fingerprints are for this session only", err)
+		return fingerprint.NewKey()
+	}
+	k = fingerprint.NewKey()
 	if err := mygo.Secrets.Set(name, k); err != nil {
 		logf("secrets: %v; keeping the key in a file", err)
 		_ = os.WriteFile(path, k, 0o600)

@@ -33,7 +33,11 @@ type Client struct {
 
 // New returns a client that calls CoinGecko with key.
 func New(key string) *Client {
-	h := &http.Client{Timeout: 90 * time.Second}
+	h := &http.Client{
+		Timeout: 90 * time.Second,
+		// A redirect would carry the key, or the addresses, somewhere else.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 	return &Client{cg: &coinGecko{key: key, base: ProBase, http: h}, rpc: &rpc{url: RPCURL, http: h}}
 }
 

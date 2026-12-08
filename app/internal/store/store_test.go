@@ -132,3 +132,20 @@ func TestHistoriesAndReset(t *testing.T) {
 		t.Errorf("after reset: %+v", d)
 	}
 }
+
+func TestDamagedFileIsSetAside(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "midsight.json"), []byte("{\"wallets\": [tru"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatalf("a damaged file stopped the store: %v", err)
+	}
+	if d := s.Snapshot(); len(d.Wallets) != 0 || d.SetupDone {
+		t.Errorf("not a fresh start: %+v", d)
+	}
+	if m, _ := filepath.Glob(filepath.Join(dir, "midsight.json.damaged-*")); len(m) != 1 {
+		t.Errorf("damaged file not kept: %v", m)
+	}
+}
