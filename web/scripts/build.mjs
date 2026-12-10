@@ -53,6 +53,8 @@ try {
   await page.goto('file://' + src + 'og.html', { waitUntil: 'networkidle0' });
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: dist + 'og.png' });
+  // Discord and X cache link previews by image URL, so a new og.png gets a new URL.
+  rewrite('index.html', [['/og.png"', `/og.png?v=${v('og.png')}"`]]);
 
   await page.setViewport({ width: 180, height: 180, deviceScaleFactor: 1 });
   const svg = readFileSync(src + 'icon.svg', 'utf8').replace('<svg ', '<svg width="180" height="180" style="display:block" ');
